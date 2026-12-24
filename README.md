@@ -10,7 +10,7 @@ Kotlin + Camera2, with no dependencies. Android 7.0 (API 24) and up. Available i
 
 Independent project, not affiliated with Canon. EOS is a trademark of Canon.
 
-![Preview: M mode, Tv mode with AE lock, shutter speed ruler, menu](docs/preview.png)
+![Preview: M mode, shutter speed ruler in Tv mode, manual focus with peaking, menu](docs/preview.png)
 
 *Emulator screenshots: the colored shapes are the simulated camera's test scene.*
 
