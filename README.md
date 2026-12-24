@@ -10,6 +10,11 @@ Projet indépendant, sans lien avec Canon ; EOS est une marque de Canon.
 
 *Captures sur émulateur : les formes colorées sont la scène de test de la caméra simulée.*
 
+## Installer
+
+Télécharger l'APK depuis la page [Releases](https://github.com/ahhj93/aube-camera/releases), l'ouvrir sur le
+téléphone et autoriser les sources inconnues. Les photos sont rangées dans `DCIM/Aube`.
+
 ## Compiler
 
 Ouvrir le dossier dans Android Studio, ou :
@@ -56,3 +61,7 @@ L'ouverture d'un téléphone est fixe : il n'y a donc pas de mode Av.
 | `Catalog.kt` | Liste des réglages, partagée par l'écran Q et les menus |
 | `PhotoStore.kt` | Enregistrement dans `DCIM/Aube` et lecture |
 | `ui/` | Écrans dessinés sur Canvas |
+
+## Licence
+
+[MIT](LICENSE)
