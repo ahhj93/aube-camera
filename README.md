@@ -1,67 +1,71 @@
 # Aube
 
-Application photo Android dont l'interface reprend les codes des hybrides EOS récents : écran à gauche,
-poignée avec déclencheur, molettes et touches à droite, écran Q, menus à onglets colorés.
-Kotlin + Camera2, sans aucune dépendance. Android 7.0 (API 24) et plus.
+An Android camera app whose interface borrows the look and feel of recent EOS mirrorless cameras: screen on the
+left, grip with shutter button, dials and buttons on the right, Q screen, color-tabbed menus.
+Kotlin + Camera2, with no dependencies. Android 7.0 (API 24) and up. Available in English and French.
 
-Projet indépendant, sans lien avec Canon ; EOS est une marque de Canon.
+Independent project, not affiliated with Canon. EOS is a trademark of Canon.
 
-![Aperçu : visée en modes P et M, écran Q, menu](docs/apercu.png)
+![Preview: M mode with histogram and level, manual focus with peaking, shutter speed ruler in Tv mode, menu](docs/preview.png)
 
-*Captures sur émulateur : les formes colorées sont la scène de test de la caméra simulée.*
+*Emulator screenshots: the colored shapes are the simulated camera's test scene.*
 
-## Installer
+## Install
 
-Télécharger l'APK depuis la page [Releases](https://github.com/ahhj93/aube-camera/releases), l'ouvrir sur le
-téléphone et autoriser les sources inconnues. Les photos sont rangées dans `DCIM/Aube`.
+Download the APK from the [Releases](https://github.com/ahhj93/aube-camera/releases) page, open it on the phone
+and allow installs from unknown sources. Photos are saved to `DCIM/Aube`.
 
-## Compiler
+## Build
 
-Ouvrir le dossier dans Android Studio, ou :
+Open the folder in Android Studio, or run:
 
 ```bash
 ./gradlew :app:assembleRelease
 ```
 
-L'APK sort dans `app/build/outputs/apk/release/`. Il est signé avec la clé de débogage de la machine :
-pour remplacer une version compilée ailleurs, il faut d'abord la désinstaller.
+The APK is written to `app/build/outputs/apk/release/`. It is signed with the machine's debug key, so a version
+built elsewhere must be uninstalled first.
 
-## Commandes
+## Controls
 
-| Geste | Effet |
+| Gesture | Effect |
 |---|---|
-| Déclencheur : appuyer | Mise au point (mi-course) |
-| Déclencheur : relâcher | Photo. Glisser le doigt hors du bouton annule |
-| Déclencheur maintenu, en rafale | Rafale jusqu'au relâchement |
-| Touches de volume | Déclencheur |
-| Molette principale | Vitesse (Tv, M, Fv) ou correction (P) |
-| Molette arrière | ISO (M) ou correction (Tv, Fv, P) ; appui haut/bas/gauche/droite |
-| Toucher l'image | Place le collimateur et fait le point |
-| Toucher une valeur du bas | Ouvre sa réglette |
-| Pincer | Zoom |
-| ✱ | Mémorise l'exposition |
-| INFO | Affichage : complet, + histogramme et niveau, minimal, image seule |
-| Corbeille, en visée | Recentre le collimateur |
+| Press the shutter button | Focus (half-press) |
+| Release the shutter button | Take the photo. Slide the finger off the button to cancel |
+| Hold the shutter button in continuous mode | Burst until released |
+| Volume keys | Shutter button |
+| Main dial | Shutter speed (Tv, M, Fv) or exposure compensation (P) |
+| Rear dial | ISO (M) or exposure compensation (Tv, Fv, P); tap its edges for up/down/left/right |
+| Tap the image | Move the AF point and focus |
+| Tap a value at the bottom | Open its ruler |
+| Pinch | Zoom |
+| ✱ | AE lock |
+| INFO | Cycle the display: full, + histogram and level, minimal, image only |
+| Trash button, in live view | Re-center the AF point |
 
-## Selon le téléphone
+## Depending on the phone
 
-Les modes Tv, M et Fv, la mise au point manuelle, les kelvins et le RAW exigent un capteur qui les propose
-(voir Menu → Configuration → page 2). Sinon ils sont grisés ; A+ et P restent disponibles.
-L'ouverture d'un téléphone est fixe : il n'y a donc pas de mode Av.
+Tv, M and Fv modes, manual focus, Kelvin white balance and RAW need a sensor that supports them
+(see Menu → Set up → page 2). They are grayed out otherwise; A+ and P always work.
+A phone's aperture is fixed, so there is no Av mode.
 
 ## Code
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `MainActivity.kt` | Relie caméra, réglages et écrans |
-| `CameraController.kt` | Camera2 : aperçu, AF, pré-éclair, rafale, RAW, reconnexion |
-| `CameraCaps.kt` | Capacités du module photo |
-| `Exposure.kt`, `Analyzer.kt` | Exposition semi-automatique et mesure de la lumière |
-| `ColorMath.kt`, `Geometry.kt` | Kelvins, courbes, rotations |
-| `Catalog.kt` | Liste des réglages, partagée par l'écran Q et les menus |
-| `PhotoStore.kt` | Enregistrement dans `DCIM/Aube` et lecture |
-| `ui/` | Écrans dessinés sur Canvas |
+| `MainActivity.kt` | Ties camera, settings and screens together |
+| `CameraController.kt` | Camera2: preview, AF, pre-flash, burst, RAW, recovery |
+| `CameraCaps.kt` | What the camera module can do |
+| `Exposure.kt`, `Analyzer.kt` | Semi-automatic exposure and light metering |
+| `ColorMath.kt`, `Geometry.kt` | Kelvin, tone curves, rotations |
+| `Catalog.kt` | List of settings, shared by the Q screen and the menus |
+| `PhotoStore.kt` | Saving to `DCIM/Aube` and reading back |
+| `ui/` | Screens drawn on a Canvas |
 
-## Licence
+## Contributing
 
-[MIT](LICENSE)
+See [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents should also read [AGENTS.md](AGENTS.md).
+
+## Author
+
+Created by [@ahhj93](https://github.com/ahhj93). Released under the [MIT license](LICENSE).
