@@ -477,6 +477,9 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         val full = !st.speedAuto && !st.isoAuto
         st.ev = if (s.auto) 0f else if (full && c?.manualSensor == true) meter.toFloat() else s.ev / 3f
 
+        st.mainDial = dialParam(true)
+        st.rearDial = dialParam(false)
+
         st.manualFocus = !s.auto && s.afOp == AfOp.MF && c?.manualFocus == true
         if (!st.manualFocus) st.peaking = null
         st.focusLabel = distanceLabel(diopters())
@@ -696,6 +699,15 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     override fun onMainDial(steps: Int) = turn(steps, true)
     override fun onQuickDial(steps: Int) = turn(steps, false)
 
+    /** Value driven by a dial in live view: the selected one, or the usual one for the shooting mode. */
+    private fun dialParam(mainDial: Boolean): Param? = when {
+        s.auto -> null
+        st.selected != null -> st.selected
+        s.mode == ShootMode.M -> if (mainDial) Param.SPEED else Param.ISO
+        s.mode == ShootMode.TV || s.mode == ShootMode.FV -> if (mainDial) Param.SPEED else Param.EV
+        else -> Param.EV
+    }
+
     private fun turn(d: Int, mainDial: Boolean) {
         when (screen) {
             Screen.MODE -> { modeView.move(d); tickHaptic() }
@@ -707,12 +719,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
                     if (st.kelvinActive && !mainDial) onKelvin((s.kelvin + d * 100).coerceIn(2500, 10000)) else moveQuick(d)
                     return
                 }
-                val p = st.selected ?: when (s.mode) {
-                    ShootMode.M -> if (mainDial) Param.SPEED else Param.ISO
-                    ShootMode.TV, ShootMode.FV -> if (mainDial) Param.SPEED else Param.EV
-                    else -> Param.EV
-                }
-                adjust(p, d)
+                adjust(dialParam(mainDial) ?: Param.EV, d) // in A+, adjust() explains why nothing moves
             }
         }
     }

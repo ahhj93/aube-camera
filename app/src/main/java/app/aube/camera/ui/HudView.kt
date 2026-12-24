@@ -18,9 +18,11 @@ import app.aube.camera.Setting
 import app.aube.camera.ShootMode
 import app.aube.camera.Wb
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** Everything shown in live view. Filled in by the activity, drawn by [HudView]. */
 class HudState {
@@ -39,6 +41,9 @@ class HudState {
     var outOfRange = false
     var ev = 0f
     var aeLock = false
+    /** Values currently driven by the main dial and by the rear dial. */
+    var mainDial: Param? = null
+    var rearDial: Param? = null
 
     var info = 0
     var selected: Param? = null
@@ -322,60 +327,125 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
 
     // ------------------------------------------------------------------ exposure bar
 
+    /** Shutter speed, aperture, exposure scale and ISO, each in its own block over the image. */
     private fun drawBar(c: Canvas) {
-        val top = h - barH
-        val cy = top + barH / 2
-        g.box(c, 0f, top, w, h, Color.argb(165, 0, 0, 0))
+        val top = h - barH + 2 * u
+        val bottom = h - 4 * u
+        val cy = (top + bottom) / 2
         val editable = s.mode != ShootMode.AUTO
         val blink = s.outOfRange && System.currentTimeMillis() / 400 % 2 == 0L
-        val bigger = 23 * u
 
-        if (s.aeLock) g.text(c, "✱", 12 * u, cy, 18 * u, C.WHITE, bold = true)
-        param(c, Param.SPEED, w * 0.035f, w * 0.225f, top)
-        if (!(blink && s.speedAuto && !s.isoAuto)) g.text(c, s.speed, w * 0.13f, cy, bigger, tint(Param.SPEED), bold = true, maxW = w * 0.17f)
-        if (s.speedAuto && editable && s.mode == ShootMode.FV) g.text(c, "AUTO", w * 0.13f, h - 5 * u, 8 * u, C.GREY)
-        hit(0f, top, w * 0.23f, h) { listener.onSelectParam(Param.SPEED) }
+        // Relative widths, with room on the left for the AE lock symbol.
+        val start = 28 * u
+        val unit = (w - start - 4 * u) / 500f
+        var l = start
+        fun next(width: Int) = RectF(l, top, l + width * unit - 4 * u, bottom).also { l += width * unit }
 
-        g.text(c, s.aperture, w * 0.29f, cy, bigger, C.WHITE, bold = true, maxW = w * 0.11f)
+        if (s.aeLock) {
+            block(c, RectF(4 * u, top, start - 4 * u, bottom), null)
+            g.text(c, "✱", start / 2, cy, 17 * u, C.WHITE, bold = true)
+        }
 
-        param(c, Param.EV, w * 0.36f, w * 0.74f, top)
-        drawScale(c, w * 0.385f, w * 0.715f, cy)
-        hit(w * 0.35f, top, w * 0.75f, h) { listener.onSelectParam(Param.EV) }
+        val speed = next(118)
+        block(c, speed, Param.SPEED)
+        value(c, speed, dialMark(c, speed, Param.SPEED), s.speed.takeUnless { blink && s.speedAuto && !s.isoAuto },
+            s.speedAuto && s.mode == ShootMode.FV, tint(Param.SPEED))
 
-        param(c, Param.ISO, w * 0.76f, w * 0.985f, top)
-        g.text(c, "ISO", w * 0.80f, cy + 3 * u, 12 * u, tint(Param.ISO), bold = true)
-        if (!(blink && s.isoAuto && !s.speedAuto)) g.text(c, s.iso, w * 0.905f, cy, bigger, tint(Param.ISO), bold = true, maxW = w * 0.14f)
-        if (s.isoAuto && editable) g.text(c, "AUTO", w * 0.80f, cy - 9 * u, 8 * u, C.GREY)
-        hit(w * 0.76f, top, w, h) { listener.onSelectParam(Param.ISO) }
+        val aperture = next(80)
+        block(c, aperture, null)
+        value(c, aperture, aperture.left + 5 * u, s.aperture, false, C.WHITE)
+
+        val scale = next(188)
+        block(c, scale, Param.EV)
+        drawScale(c, dialMark(c, scale, Param.EV), scale.right - 24 * u, cy)
+        drawCompensationMark(c, scale.right - 14 * u, cy - 6 * u)
+
+        val iso = next(118)
+        block(c, iso, Param.ISO)
+        val driven = s.mainDial == Param.ISO || s.rearDial == Param.ISO
+        val isoX = iso.left + 17 * u
+        val isoY = if (driven) cy - 7.5f * u else cy
+        g.box(c, isoX - 11.5f * u, isoY - 6 * u, isoX + 11.5f * u, isoY + 6 * u, tint(Param.ISO), 2 * u)
+        g.text(c, "ISO", isoX, isoY, 11 * u, Color.BLACK, bold = true)
+        if (driven) dialIcon(c, isoX, cy + 8 * u, s.mainDial == Param.ISO, 6.5f * u)
+        value(c, iso, iso.left + 31 * u, s.iso.takeUnless { blink && s.isoAuto && !s.speedAuto }, s.isoAuto && editable, tint(Param.ISO))
     }
 
     private fun tint(p: Param) = if (s.selected == p) C.ORANGE else C.WHITE
 
-    private fun param(c: Canvas, p: Param, l: Float, ri: Float, top: Float) {
-        if (s.selected != p) return
-        r.set(l, top + 4 * u, ri, h - 4 * u)
-        g.frame(c, r, C.ORANGE, 1.6f * u, 4 * u)
+    /** Translucent block with a light frame, orange while its ruler is open. */
+    private fun block(c: Canvas, box: RectF, p: Param?) {
+        g.box(c, box, Color.argb(150, 0, 0, 0), 4 * u)
+        if (p != null && s.selected == p) g.frame(c, box, C.ORANGE, 2 * u, 4 * u)
+        else g.frame(c, box, Color.argb(150, 200, 200, 205), 1.1f * u, 4 * u)
+        if (p != null) hit(box.left - 2 * u, h - barH, box.right + 2 * u, h) { listener.onSelectParam(p) }
     }
 
-    /** "-3..2..1..0..1..2..3+" scale and its marker. */
+    /** Value centered between [left] and the end of the block, under a small AUTO when the camera chose it. */
+    private fun value(c: Canvas, box: RectF, left: Float, text: String?, auto: Boolean, color: Int) {
+        val cx = (left + box.right - 5 * u) / 2
+        val small = auto && text != "AUTO"
+        if (small) g.text(c, "AUTO", cx, box.top + 7 * u, 8.5f * u, C.GREY, bold = true)
+        if (text != null) g.text(c, text, cx, box.centerY() + if (small) 4.5f * u else 0f, (if (small) 20 else 23) * u, color, bold = true, maxW = box.right - 5 * u - left)
+    }
+
+    /** Shows which dial drives [p], and returns where the value starts. */
+    private fun dialMark(c: Canvas, box: RectF, p: Param): Float {
+        val main = s.mainDial == p
+        if (!main && s.rearDial != p) return box.left + 5 * u
+        dialIcon(c, box.left + 14 * u, box.centerY(), main, 8 * u)
+        return box.left + 25 * u
+    }
+
+    /** Main dial: the top of a wheel. Rear dial: a full disc. */
+    private fun dialIcon(c: Canvas, cx: Float, cy: Float, main: Boolean, rad: Float) {
+        if (main) {
+            r.set(cx - rad, cy - rad * 0.45f, cx + rad, cy + rad * 1.55f)
+            g.stroke.strokeCap = Paint.Cap.BUTT
+            g.stroke.color = C.ORANGE
+            g.stroke.strokeWidth = rad * 0.55f
+            c.drawArc(r, 205f, 130f, false, g.stroke)
+            g.stroke.strokeCap = Paint.Cap.ROUND
+            return
+        }
+        c.drawCircle(cx, cy, rad * 0.82f, g.fill.apply { shader = null; color = C.ORANGE })
+        for (i in 0 until 12) {
+            val a = i * Math.PI / 6
+            c.drawCircle(cx + rad * 0.84f * cos(a).toFloat(), cy + rad * 0.84f * sin(a).toFloat(), rad * 0.17f, g.fill)
+        }
+        c.drawCircle(cx, cy, rad * 0.5f, g.stroke.apply { color = Color.argb(130, 90, 40, 0); strokeWidth = 1 * u })
+    }
+
+    /** "-3..2..1..0..1..2..3+" and its marker underneath. */
     private fun drawScale(c: Canvas, l: Float, ri: Float, cy: Float) {
         val mid = (l + ri) / 2
-        val unit = (ri - l) / 2 / 3.35f
+        val unit = (ri - l) / 2 / 3.6f
         val color = tint(Param.EV)
+        val y = cy - 6 * u
         for (i in -9..9) {
             val x = mid + unit * i / 3
-            if (i % 3 == 0) {
-                if (i == 0) g.triangle(c, x, cy - 9 * u, 7 * u, 90f, color)
-                else g.text(c, "${abs(i / 3)}", x, cy - 8 * u, 12 * u, color, bold = true)
-                g.line(c, x, cy + 0.5f * u, x, cy + 5 * u, color, 1.6f * u)
-            } else g.line(c, x, cy + 2.5f * u, x, cy + 5 * u, color, 1.2f * u)
+            when {
+                i == 0 -> g.triangle(c, x, y, 9 * u, 90f, color)
+                i % 3 == 0 -> g.text(c, "${abs(i / 3)}", x, y, 14 * u, color, bold = true)
+                else -> g.box(c, x - 0.8f * u, y + 3 * u, x + 0.8f * u, y + 4.6f * u, color)
+            }
         }
-        g.text(c, "−", l, cy - 8 * u, 13 * u, color, bold = true)
-        g.text(c, "+", ri, cy - 8 * u, 13 * u, color, bold = true)
-        val over = abs(s.ev) > 3.05f
-        val x = mid + unit * s.ev.coerceIn(-3.2f, 3.2f)
-        if (over) g.triangle(c, x, cy + 12 * u, 9 * u, if (s.ev > 0) 0f else 180f, C.WHITE)
-        else g.box(c, x - 1.6f * u, cy + 7 * u, x + 1.6f * u, cy + 16 * u, C.WHITE, 0.8f * u)
+        g.text(c, "−", mid - unit * 3.45f, y - 3 * u, 10 * u, color, bold = true)
+        g.text(c, "+", mid + unit * 3.45f, y - 3 * u, 10 * u, color, bold = true)
+        val x = mid + unit * s.ev.coerceIn(-3.3f, 3.3f)
+        if (abs(s.ev) > 3.05f) g.triangle(c, x, cy + 8 * u, 9 * u, if (s.ev > 0) 0f else 180f, C.WHITE)
+        else g.box(c, x - 1.8f * u, cy + 3 * u, x + 1.8f * u, cy + 13 * u, C.WHITE, 0.8f * u)
+    }
+
+    /** The +/- symbol of exposure compensation. */
+    private fun drawCompensationMark(c: Canvas, cx: Float, cy: Float) {
+        val k = 6 * u
+        r.set(cx - k, cy - k, cx + k, cy + k)
+        g.box(c, r, C.WHITE, 1.2f * u)
+        g.line(c, cx - k * 0.75f, cy + k * 0.75f, cx + k * 0.75f, cy - k * 0.75f, Color.BLACK, 0.9f * u)
+        g.line(c, cx - k * 0.72f, cy - k * 0.38f, cx - k * 0.08f, cy - k * 0.38f, Color.BLACK, 1.1f * u)
+        g.line(c, cx - k * 0.4f, cy - k * 0.7f, cx - k * 0.4f, cy - k * 0.06f, Color.BLACK, 1.1f * u)
+        g.line(c, cx + k * 0.1f, cy + k * 0.45f, cx + k * 0.7f, cy + k * 0.45f, Color.BLACK, 1.1f * u)
     }
 
     private fun drawRuler(c: Canvas) {
