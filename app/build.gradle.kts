@@ -11,8 +11,8 @@ android {
         applicationId = "app.aube.camera"
         minSdk = 24 // Android 7.0
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
     }
 
     // Release key, provided by the release workflow. It is a standard Android debug keystore, hence the
