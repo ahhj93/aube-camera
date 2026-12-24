@@ -1,3 +1,5 @@
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Aube logo: a camera lens with a sunrise inside">
+
 # Aube
 
 [![CI](https://github.com/ahhj93/aube-camera/actions/workflows/ci.yml/badge.svg)](https://github.com/ahhj93/aube-camera/actions/workflows/ci.yml)
