@@ -224,6 +224,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         if (!ready || d == appliedDegrees) return
         controller.setDisplay(d)
         applyTransform()
+        st.peaking = null
     }
 
     private val realDisplay by lazy { (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY) }
@@ -413,7 +414,11 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
             val px = IntArray(nw * nh)
             bmp.getPixels(px, 0, nw, 0, 0, nw, nh)
             val r = analyzer.run(px, nw, nh, deg, s.metering, point?.first ?: 0.5f, point?.second ?: 0.5f, mf)
-            main.post { analysing = false; if (resumed) measured(r, measured) }
+            main.post {
+                analysing = false
+                // A frame measured before the screen turned would be drawn, and metered, sideways.
+                if (resumed && deg == displayDegrees()) measured(r, measured)
+            }
         }
     }
 
