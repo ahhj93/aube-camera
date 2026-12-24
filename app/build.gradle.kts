@@ -15,12 +15,24 @@ android {
         versionName = "1.0.0"
     }
 
+    // Release key, provided by the release workflow. It is a standard Android debug keystore, hence the
+    // well-known passwords: the file itself is the secret and must never be committed.
+    val releaseKeystore = System.getenv("AUBE_KEYSTORE")
+    if (releaseKeystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Local debug key: good enough to sideload the APK, not for the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the release key, fall back to the local debug key: good enough to sideload the APK.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }

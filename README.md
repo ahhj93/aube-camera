@@ -1,5 +1,7 @@
 # Aube
 
+[![CI](https://github.com/ahhj93/aube-camera/actions/workflows/ci.yml/badge.svg)](https://github.com/ahhj93/aube-camera/actions/workflows/ci.yml)
+
 An Android camera app whose interface borrows the look and feel of recent EOS mirrorless cameras: screen on the
 left, grip with shutter button, dials and buttons on the right, Q screen, color-tabbed menus.
 Kotlin + Camera2, with no dependencies. Android 7.0 (API 24) and up. Available in English and French.
@@ -48,6 +50,11 @@ built elsewhere must be uninstalled first.
 Tv, M and Fv modes, manual focus, Kelvin white balance and RAW need a sensor that supports them
 (see Menu → Set up → page 2). They are grayed out otherwise; A+ and P always work.
 A phone's aperture is fixed, so there is no Av mode.
+
+## Testing status
+
+Tested on emulators only so far (Android 7 and 9). Not verified yet: RAW, Kelvin white balance, flash, face
+detection, and saving on Android 10 and later. Reports from real phones are welcome.
 
 ## Code
 

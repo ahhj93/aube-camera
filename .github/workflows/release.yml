@@ -1,0 +1,100 @@
+name: Release
+
+# Publishes the version declared in app/build.gradle.kts, either from the "Run workflow" button on main or by
+# pushing the matching tag. Needs the SIGNING_KEYSTORE secret (see CONTRIBUTING.md).
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Build and publish
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Certificate of the key that signs every release. Phones refuse an update signed with another one.
+      CERTIFICATE: dbac58840fcb8a8e64fb1f33eaf2a9bb7685eff40f8b30bc271042a07e3477b1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if [ -z "$version" ]; then
+            echo "::error::versionName not found in app/build.gradle.kts"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::Release v$version already exists. Raise versionCode and versionName first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the signing key
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ]; then
+            echo "::error::The SIGNING_KEYSTORE secret is missing. See CONTRIBUTING.md."
+            exit 1
+          fi
+          printf '%s' "$SIGNING_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/aube.keystore"
+          echo "AUBE_KEYSTORE=$RUNNER_TEMP/aube.keystore" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Test and build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+      - name: Check the signature
+        id: apk
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          apk="Aube-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          if ! grep -q "$CERTIFICATE" certificate.txt; then
+            echo "::error::The APK is not signed with the expected key."
+            exit 1
+          fi
+          echo "sha256=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.apk.outputs.sha256 }}
+        run: |
+          cat > notes.md <<EOF
+          **Install:** download \`Aube-$VERSION.apk\`, open it on the phone (Android 7.0 or later) and allow installs from unknown sources.
+
+          See the [README](https://github.com/$GITHUB_REPOSITORY#testing-status) for what has been tested so far.
+
+          APK SHA-256: \`$SHA256\`
+          EOF
+          gh release create "v$VERSION" "Aube-$VERSION.apk" --target "$GITHUB_SHA" --title "Aube $VERSION" \
+            --notes-file notes.md --generate-notes
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/aube.keystore"

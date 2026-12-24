@@ -20,7 +20,7 @@ a Canvas. `minSdk` 24, `targetSdk` 35, no runtime dependencies.
 ## Rules
 
 - **Commits:** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in
-  `CONTRIBUTING.md`. One logical change per commit.
+  `CONTRIBUTING.md`. One logical change per commit. Check with `.github/scripts/check-commits.sh origin/main..HEAD`.
 - **Language:** English everywhere in the repository.
 - **App text:** never hard-code it. Add each string to both `values/strings.xml` and `values-fr/strings.xml`.
   Camera markings (`ISO`, `AWB`, `SET`, `MENU`, `Tv`…) are not translated.
@@ -28,6 +28,7 @@ a Canvas. `minSdk` 24, `targetSdk` 35, no runtime dependencies.
 - **Android 7:** do not raise `minSdk`. Guard newer APIs with `Build.VERSION.SDK_INT`.
 - **Trademarks:** no Canon logo, name or artwork in the app. The README disclaimer stays.
 - **Secrets:** never commit a keystore or `local.properties`.
+- **Releases:** the maintainer runs the Release workflow. Do not push `v*` tags, and do not change the signing key.
 
 ## Architecture
 
