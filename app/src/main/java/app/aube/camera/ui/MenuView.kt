@@ -7,17 +7,18 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
+import app.aube.camera.R
 import app.aube.camera.Row
 import app.aube.camera.Tab
 import kotlin.math.abs
 
-/** Menus à onglets colorés, pilotables au doigt comme aux molettes. */
+/** Menus with colored tabs, driven by touch as well as by the dials. */
 @SuppressLint("ViewConstructor")
 class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () -> Unit) : LcdView(ctx) {
     private var tab = 0
     private var page = 0
     private var row = 0
-    /** Liste d'options ouverte : indice surligné, ou -1. */
+    /** Open option list: highlighted index, or -1. */
     private var option = -1
     private var scroll = 0f
     private var confirm: Row.Action? = null
@@ -29,7 +30,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
     private val rowH get() = 38 * u
     private val top get() = 74 * u
 
-    // ------------------------------------------------------------------ touches
+    // ------------------------------------------------------------------ buttons
 
     fun turnMain(d: Int) {
         note = null
@@ -64,7 +65,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         invalidate()
     }
 
-    /** Revient d'un niveau ; ferme le menu depuis la liste principale. */
+    /** Goes back one level; closes the menu from the main list. */
     fun back() {
         note = null
         when {
@@ -111,7 +112,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         }
     }
 
-    /** Fait défiler la liste pour garder l'option surlignée visible. */
+    /** Scrolls the list to keep the highlighted option visible. */
     private fun reveal(size: Int) {
         val visible = listHeight() / rowH
         scroll = scroll.coerceIn(option - visible + 1.4f, option.toFloat() - 0.4f)
@@ -121,7 +122,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
     private fun clampScroll(size: Int) { scroll = scroll.coerceIn(0f, (size - listHeight() / rowH).coerceAtLeast(0f)) }
     private fun listHeight() = h - 40 * u - 44 * u
 
-    // ------------------------------------------------------------------ dessin
+    // ------------------------------------------------------------------ drawing
 
     override fun render(c: Canvas) {
         c.drawColor(Color.rgb(14, 14, 16))
@@ -144,7 +145,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
             hit(l, 0f, l + tw, 44 * u) { note = null; tab = i; page = 0; row = 0; invalidate() }
         }
         g.line(c, 0f, 42 * u, w, 42 * u, t.color, 2 * u)
-        // Numéros de page
+        // Page numbers
         t.pages.indices.forEach { i ->
             val x = 28 * u + i * 38 * u
             if (i == page) g.box(c, x - 13 * u, 48 * u, x + 13 * u, 68 * u, t.color, 3 * u)
@@ -191,7 +192,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
             if (o.icon != null) Icons.draw(c, o.icon, 70 * u, cy, 23 * u, col)
             g.text(c, o.label, if (o.icon != null) 94 * u else 58 * u, cy, 17 * u, col, Paint.Align.LEFT, bold = i == option, maxW = w - 150 * u)
             hit(r.left, maxOf(r.top, head), r.right, minOf(r.bottom, h - 40 * u)) {
-                if (o.enabled) { option = i; set() } else note = "Non pris en charge par ce capteur"
+                if (o.enabled) { option = i; set() } else note = context.getString(R.string.unsupported)
                 invalidate()
             }
         }
@@ -212,7 +213,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         g.box(c, 0f, h - 38 * u, w, h, Color.rgb(24, 24, 27))
         note?.let { g.text(c, it, 18 * u, y, 14 * u, C.ORANGE, Paint.Align.LEFT, maxW = w - 220 * u) }
         val set = option >= 0
-        key(c, w - 98 * u, y, "SET", if (set) "OK" else "Choisir") { set(); invalidate() }
+        key(c, w - 98 * u, y, "SET", context.getString(if (set) R.string.ok else R.string.select)) { set(); invalidate() }
         key(c, w - 200 * u, y, "MENU", "↩") { back() }
     }
 
@@ -232,7 +233,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         g.frame(c, r, C.GREY, 1 * u, 6 * u)
         g.text(c, a.title, w / 2, h * 0.36f, 18 * u, bold = true)
         g.text(c, a.confirm.orEmpty(), w / 2, h * 0.46f, 15 * u, C.GREY, maxW = w * 0.66f)
-        for ((i, label) in listOf("Annuler", "OK").withIndex()) {
+        for ((i, label) in listOf(context.getString(R.string.cancel), context.getString(R.string.ok)).withIndex()) {
             val on = confirmYes == (i == 1)
             val l = w * (if (i == 0) 0.2f else 0.52f)
             r.set(l, h * 0.55f, l + w * 0.28f, h * 0.66f)
@@ -243,7 +244,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         }
     }
 
-    // ------------------------------------------------------------------ tactile
+    // ------------------------------------------------------------------ touch
 
     private var downX = 0f
     private var downY = 0f

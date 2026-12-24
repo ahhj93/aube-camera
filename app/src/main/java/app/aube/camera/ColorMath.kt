@@ -2,9 +2,9 @@ package app.aube.camera
 
 import kotlin.math.pow
 
-/** Balance des blancs en kelvins, à partir de l'étalonnage du capteur (même principe que le DNG). */
+/** Kelvin white balance, based on the sensor calibration (same principle as DNG). */
 object ColorMath {
-    /** Chromaticité (x, y) d'une source : lumière du jour CIE au-dessus de 4000 K, corps noir en dessous. */
+    /** Chromaticity (x, y) of a light source: CIE daylight above 4000 K, black body below. */
     fun chromaticity(kelvin: Int): Pair<Double, Double> {
         val t = kelvin.toDouble().coerceIn(1667.0, 25000.0)
         if (t >= 4000) {
@@ -18,9 +18,9 @@ object ColorMath {
         return x to y
     }
 
-    /** Température des illuminants de référence (codes EXIF) utilisés par les étalonnages de capteur. */
+    /** Temperature of the reference illuminants (EXIF codes) used by sensor calibrations. */
     fun illuminantKelvin(code: Int): Int = when (code) {
-        3, 17 -> 2856 // tungstène, illuminant A
+        3, 17 -> 2856 // tungsten, illuminant A
         2, 14 -> 4200 // fluorescent
         23 -> 5003
         1, 4, 9, 18, 20 -> 5503
@@ -30,13 +30,13 @@ object ColorMath {
     }
 
     /**
-     * Gains (R, V, B) neutralisant une source à [kelvin]. [m1] et [m2] sont les matrices 3×3 (par lignes)
-     * XYZ → capteur, valables à [k1] et [k2] kelvins.
+     * Gains (R, G, B) that neutralize a light source at [kelvin]. [m1] and [m2] are the 3×3 (row-major)
+     * XYZ → sensor matrices, valid at [k1] and [k2] kelvins.
      */
     fun gains(kelvin: Int, m1: DoubleArray, k1: Int, m2: DoubleArray?, k2: Int): DoubleArray {
         val (x, y) = chromaticity(kelvin)
         val xyz = doubleArrayOf(x / y, 1.0, (1 - x - y) / y)
-        // Interpolation en température inverse, comme le prescrit la spécification DNG.
+        // Interpolation in inverse temperature, as required by the DNG specification.
         val w = if (m2 == null || k1 == k2) 1.0
         else ((1.0 / kelvin - 1.0 / k2) / (1.0 / k1 - 1.0 / k2)).coerceIn(0.0, 1.0)
         val rgb = DoubleArray(3) { r ->
@@ -48,18 +48,18 @@ object ColorMath {
         }
         val g = doubleArrayOf(rgb[1] / rgb[0], 1.0, rgb[1] / rgb[2])
         val min = g.minOrNull() ?: 1.0
-        // Un gain inférieur à 1 teinterait les hautes lumières.
+        // A gain below 1 would tint the highlights.
         return DoubleArray(3) { (g[it] / min).coerceIn(1.0, 8.0) }
     }
 
     /**
-     * Courbe de rendu (entrée linéaire → sortie affichée, points x,y alternés).
-     * [contrast] > 0 creuse la courbe en S, < 0 l'adoucit.
+     * Tone curve (linear input → display output, alternating x,y points).
+     * [contrast] > 0 deepens the S-curve, < 0 softens it.
      */
     fun toneCurve(contrast: Double, points: Int): FloatArray {
         val out = FloatArray(points * 2)
         for (i in 0 until points) {
-            // Points resserrés dans les ombres, là où la courbe gamma tourne le plus.
+            // Points are denser in the shadows, where the gamma curve bends the most.
             val x = (i / (points - 1.0)).pow(2.2)
             val s = if (x <= 0.0031308) 12.92 * x else 1.055 * x.pow(1 / 2.4) - 0.055
             val curve = s * s * (3 - 2 * s)

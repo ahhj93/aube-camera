@@ -9,7 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import kotlin.math.min
 
-/** Dispose le boîtier : écran à gauche, poignée à droite, quel que soit le format du téléphone. */
+/** Lays out the camera body: screen on the left, grip on the right, whatever the phone's shape. */
 @SuppressLint("ViewConstructor")
 class BodyLayout(ctx: Context, private val texture: View, private val hud: HudView, private val grip: GripView, private val covers: List<View>) : ViewGroup(ctx) {
     private var ratio = 4f / 3
@@ -27,7 +27,7 @@ class BodyLayout(ctx: Context, private val texture: View, private val hud: HudVi
         if (left != cutLeft || right != cutRight) { cutLeft = left; cutRight = right; requestLayout() }
     }
 
-    /** Applique tout de suite le format d'image : la taille de l'aperçu doit être figée avant d'ouvrir la caméra. */
+    /** Applies the aspect ratio right away: the preview size must be settled before opening the camera. */
     fun setRatio(r: Float) {
         if (r == ratio) return
         ratio = r
@@ -53,7 +53,7 @@ class BodyLayout(ctx: Context, private val texture: View, private val hud: HudVi
         put(grip, right, 0, w, h)
         put(hud, lcd.left, lcd.top, lcd.right, lcd.bottom)
         covers.forEach { put(it, lcd.left, lcd.top, lcd.right, lcd.bottom) }
-        // Image centrée dans l'écran, au format choisi.
+        // Image centered on the screen, in the chosen aspect ratio.
         var iw = lcdW; var ih = (lcdW / ratio).toInt()
         if (ih > lcdH) { ih = lcdH; iw = (lcdH * ratio).toInt() }
         val il = (lcdW - iw) / 2; val it = (lcdH - ih) / 2

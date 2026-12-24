@@ -1,6 +1,7 @@
 package app.aube.camera
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.ImageFormat
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
@@ -13,7 +14,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/** Ce que sait faire un module photo donné. Tout est optionnel : beaucoup de téléphones Android 7 sont limités. */
+/** What a given camera module can do. Everything is optional: many Android 7 phones are limited. */
 class CameraCaps(val id: String, val chars: CC) {
     val front = chars[CC.LENS_FACING] == CM.LENS_FACING_FRONT
     val sensorOrientation: Int = chars[CC.SENSOR_ORIENTATION] ?: 90
@@ -24,7 +25,7 @@ class CameraCaps(val id: String, val chars: CC) {
     val nsRange: LongRange = chars[CC.SENSOR_INFO_EXPOSURE_TIME_RANGE]?.let { it.lower..it.upper } ?: LongRange.EMPTY
     val isoRange: IntRange = chars[CC.SENSOR_INFO_SENSITIVITY_RANGE]?.let { it.lower..it.upper } ?: IntRange.EMPTY
 
-    /** Vitesse et ISO réglables à la main. */
+    /** Shutter speed and ISO can be set manually. */
     val manualSensor = CM.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in capabilities && !nsRange.isEmpty() && !isoRange.isEmpty()
     private val manualPost = CM.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_POST_PROCESSING in capabilities
 
@@ -34,7 +35,7 @@ class CameraCaps(val id: String, val chars: CC) {
     val aperture: Float = chars[CC.LENS_INFO_AVAILABLE_APERTURES]?.firstOrNull() ?: 0f
     val focal: Float = chars[CC.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull() ?: 0f
 
-    /** Focale équivalente 24×36, d'après la diagonale du capteur ; 0 si inconnue. */
+    /** 35mm-equivalent focal length, from the sensor diagonal; 0 if unknown. */
     val equivalent: Int = chars[CC.SENSOR_INFO_PHYSICAL_SIZE]?.let {
         val diag = hypot(it.width, it.height)
         if (diag > 0 && focal > 0) (focal * 43.27f / diag).roundToInt() else 0
@@ -43,7 +44,7 @@ class CameraCaps(val id: String, val chars: CC) {
     private val afModes = chars[CC.CONTROL_AF_AVAILABLE_MODES] ?: intArrayOf()
     val hasAf = CM.CONTROL_AF_MODE_AUTO in afModes
     val hasContinuousAf = CM.CONTROL_AF_MODE_CONTINUOUS_PICTURE in afModes
-    /** Dioptries à la distance minimale de mise au point ; 0 = objectif à focale fixe sans mise au point. */
+    /** Diopters at the minimum focus distance; 0 = fixed-focus lens. */
     val minFocus: Float = chars[CC.LENS_INFO_MINIMUM_FOCUS_DISTANCE] ?: 0f
     val manualFocus = minFocus > 0 && manualSensor && CM.CONTROL_AF_MODE_OFF in afModes
     val afRegions = (chars[CC.CONTROL_MAX_REGIONS_AF] ?: 0) > 0
@@ -83,7 +84,7 @@ class CameraCaps(val id: String, val chars: CC) {
 
     fun aspectOr(wanted: Aspect) = if (wanted in aspects) wanted else aspects.first()
 
-    /** Définition JPEG pour une taille L/M/S, ou null si le capteur ne propose rien d'aussi petit. */
+    /** JPEG size for an L/M/S setting, or null if the sensor offers nothing that small. */
     fun photoSize(q: Quality, wanted: Aspect): Size? {
         val a = aspectOr(wanted)
         val sizes = jpegSizes.filter { matches(it, a) }.ifEmpty { jpegSizes }.sortedByDescending { area(it) }
@@ -97,7 +98,7 @@ class CameraCaps(val id: String, val chars: CC) {
         return sizes.firstOrNull { area(it) <= area(large) * limit && area(it) > 700_000 }
     }
 
-    /** Aperçu au même cadrage que la photo, plafonné à 1080 lignes. */
+    /** Preview with the same framing as the photo, capped at 1080 lines. */
     fun previewSize(photo: Size): Size {
         val ratio = photo.width.toDouble() / photo.height
         val usable = previewSizes.filter { it.height <= 1080 && it.width <= 1920 }.ifEmpty { previewSizes }
@@ -107,12 +108,11 @@ class CameraCaps(val id: String, val chars: CC) {
             ?: Size(640, 480)
     }
 
-    val lensLabel: String
-        get() = when {
-            front -> "Avant"
-            equivalent > 0 -> "$equivalent mm"
-            else -> "Arrière"
-        }
+    fun lensLabel(res: Resources): String = when {
+        front -> res.getString(R.string.lens_front)
+        equivalent > 0 -> "$equivalent mm"
+        else -> res.getString(R.string.lens_rear)
+    }
 
     val levelLabel: String
         get() = when (level) {
@@ -130,14 +130,14 @@ class CameraCaps(val id: String, val chars: CC) {
     private fun ColorSpaceTransform.toArray() = DoubleArray(9) { getElement(it % 3, it / 3).toDouble() }
 
     companion object {
-        /** Modules exploitables, arrière d'abord. */
+        /** Usable modules, rear ones first. */
         fun all(ctx: Context): List<CameraCaps> {
             val mgr = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
             return mgr.cameraIdList.mapNotNull { id ->
                 try {
                     CameraCaps(id, mgr.getCameraCharacteristics(id)).takeIf { it.jpegSizes.isNotEmpty() && it.previewSizes.isNotEmpty() }
                 } catch (e: Exception) {
-                    null // module annoncé mais illisible : on l'ignore plutôt que de bloquer les autres
+                    null // advertised but unreadable module: skip it rather than block the others
                 }
             }.sortedBy { it.front }
         }

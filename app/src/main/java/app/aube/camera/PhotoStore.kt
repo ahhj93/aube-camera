@@ -25,14 +25,14 @@ class Photo(val id: Long, val uri: Uri, val name: String, val takenMs: Long, val
     var hasRaw = false
 }
 
-/** Données EXIF utiles à l'écran de lecture. */
+/** EXIF data shown on the playback screen. */
 class PhotoInfo(
     val speed: String?, val aperture: String?, val iso: String?, val ev: String?, val focal: String?,
     val width: Int, val height: Int,
 )
 
-/** Photos rangées dans DCIM/Aube, avec la numérotation continue IMG_0001 … IMG_9999. */
-@Suppress("DEPRECATION") // DATA et getExternalStoragePublicDirectory : seuls moyens avant Android 10
+/** Photos stored in DCIM/Aube, with continuous numbering from IMG_0001 to IMG_9999. */
+@Suppress("DEPRECATION") // DATA and getExternalStoragePublicDirectory are the only way before Android 10
 object PhotoStore {
     private const val FOLDER = "Aube"
     private val scoped = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -40,7 +40,7 @@ object PhotoStore {
 
     private fun name(number: Int, ext: String) = "IMG_%04d.%s".format(number, ext)
 
-    /** Numéro suivant, en sautant les fichiers déjà présents (réinstallation, retour à 0001). */
+    /** Next number, skipping files that already exist (reinstall, wrap-around to 0001). */
     fun nextFree(last: Int): Int {
         var n = last
         repeat(9999) {
@@ -75,7 +75,7 @@ object PhotoStore {
                 (cr.openOutputStream(uri) ?: throw IOException("open")).use(writer)
                 cr.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
             } catch (e: Exception) {
-                cr.delete(uri, null, null) // ne pas laisser d'image tronquée
+                cr.delete(uri, null, null) // do not leave a truncated image behind
                 throw e
             }
             return uri
@@ -93,7 +93,7 @@ object PhotoStore {
         return cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: Uri.fromFile(file)
     }
 
-    /** Photos de l'application, de la plus ancienne à la plus récente. */
+    /** The app's photos, oldest first. */
     fun list(ctx: Context): List<Photo> {
         val m = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val cols = arrayOf(
@@ -114,7 +114,7 @@ object PhotoStore {
         return all.filter { it.name.endsWith(".JPG", true) }.onEach { it.hasRaw = it.name.substringBeforeLast('.') in raws }
     }
 
-    /** Efface la photo et son éventuel RAW. Renvoie false si Android refuse. */
+    /** Deletes the photo and its RAW file, if any. Returns false if Android refuses. */
     fun delete(ctx: Context, p: Photo): Boolean = try {
         val cr = ctx.contentResolver
         val ok = cr.delete(p.uri, null, null) > 0
@@ -127,10 +127,10 @@ object PhotoStore {
         }
         ok
     } catch (e: SecurityException) {
-        false // photo créée par une installation précédente : Android 10+ la protège
+        false // photo created by a previous install: protected by Android 10+
     }
 
-    // ------------------------------------------------------------------ décodage
+    // ------------------------------------------------------------------ decoding
 
     fun decode(bytes: ByteArray, maxSide: Int): Bitmap? = decode(maxSide) { ByteArrayInputStream(bytes) }
 
@@ -184,7 +184,7 @@ object PhotoStore {
 
     fun apertureLabel(f: Float): String = if (f <= 0) "F--" else "F" + "%.1f".format(java.util.Locale.US, f).removeSuffix(".0")
 
-    /** Estimation du nombre de vues restantes. */
+    /** Estimated number of remaining shots. */
     fun remaining(width: Int, height: Int, raw: Boolean): Int = try {
         val free = StatFs(Environment.getExternalStorageDirectory().path).availableBytes - 50_000_000L
         val perShot = width.toLong() * height / 3 + if (raw) width.toLong() * height * 2 else 0

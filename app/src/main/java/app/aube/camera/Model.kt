@@ -6,12 +6,13 @@ import kotlin.math.ln
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-enum class ShootMode(val label: String, val title: String, val help: String, val needsManual: Boolean) {
-    AUTO("A+", "Scène intelligente auto", "L'appareil choisit tous les réglages.\nCadrez, déclenchez.", false),
-    FV("Fv", "Priorité flexible", "Vitesse et ISO : laissez chacun sur AUTO\nou fixez l'un, l'autre, ou les deux.", true),
-    P("P", "Programme auto", "Exposition automatique. ISO, correction,\nbalance des blancs et AF restent réglables.", false),
-    TV("Tv", "Priorité vitesse", "Vous fixez la vitesse d'obturation,\nl'appareil ajuste la sensibilité ISO.", true),
-    M("M", "Exposition manuelle", "Vous fixez la vitesse et les ISO. L'échelle\nindique l'écart avec l'exposition mesurée.", true),
+/** [title] and [help] are string resources. */
+enum class ShootMode(val label: String, val title: Int, val help: Int, val needsManual: Boolean) {
+    AUTO("A+", R.string.mode_auto, R.string.mode_auto_help, false),
+    FV("Fv", R.string.mode_fv, R.string.mode_fv_help, true),
+    P("P", R.string.mode_p, R.string.mode_p_help, false),
+    TV("Tv", R.string.mode_tv, R.string.mode_tv_help, true),
+    M("M", R.string.mode_m, R.string.mode_m_help, true),
 }
 
 enum class Drive { SINGLE, BURST, TIMER10, TIMER2 }
@@ -27,10 +28,10 @@ enum class Aspect(val label: String, val ratio: Double) {
     R4_3("4:3", 4.0 / 3), R3_2("3:2", 1.5), R16_9("16:9", 16.0 / 9), R1_1("1:1", 1.0)
 }
 
-/** Réglage actuellement piloté par la molette et la réglette tactile. */
+/** Setting currently driven by the dial and the touch ruler. */
 enum class Param { SPEED, ISO, EV, FOCUS }
 
-/** Échelles normalisées au tiers de diaphragme, avec la notation habituelle des boîtiers. */
+/** Standard 1/3-stop scales, using the usual camera notation. */
 object Stops {
     class Speed(val label: String, val ns: Long)
 
@@ -58,7 +59,7 @@ object Stops {
     fun nearestIso(iso: Int, among: List<Int> = isos): Int =
         among.minByOrNull { abs(ln(it.toDouble() / iso.coerceAtLeast(1))) } ?: 100
 
-    /** « +1 1/3 », « -2/3 », « ±0 » à partir de tiers de diaphragme. */
+    /** "+1 1/3", "-2/3" or "±0" from a number of 1/3 stops. */
     fun evLabel(thirds: Int): String {
         if (thirds == 0) return "±0"
         val sign = if (thirds > 0) "+" else "-"
@@ -69,7 +70,7 @@ object Stops {
     }
 }
 
-/** Réglages persistants ; les valeurs sont gardées en mémoire car l'affichage les lit à chaque image. */
+/** Persistent settings. Values are cached in memory because the display reads them on every frame. */
 class Settings(private val sp: SharedPreferences) {
     var mode by enumPref("mode", ShootMode.P)
     var drive by enumPref("drive", Drive.SINGLE)
@@ -84,13 +85,13 @@ class Settings(private val sp: SharedPreferences) {
     var grid by enumPref("grid", Grid.OFF)
 
     var kelvin by intPref("kelvin", 5200)
-    /** Correction d'exposition, en tiers de diaphragme. */
+    /** Exposure compensation, in 1/3 stops. */
     var ev by intPref("ev", 0)
-    /** Vitesse des modes Tv et M, en ns ; 0 = jamais réglée (reprise de la mesure au premier usage). */
+    /** Shutter speed for Tv and M modes, in ns; 0 = never set (starts from the metered value on first use). */
     var speedNs by longPref("speedNs", 0L)
-    /** ISO des modes P et Tv ; 0 = AUTO. */
+    /** ISO for P and Tv modes; 0 = AUTO. */
     var iso by intPref("iso", 0)
-    /** ISO du mode M ; 0 = AUTO, -1 = jamais réglé. */
+    /** ISO for M mode; 0 = AUTO, -1 = never set. */
     var mIso by intPref("mIso", -1)
     var fvSpeedNs by longPref("fvSpeedNs", 0L)
     var fvIso by intPref("fvIso", 0)
@@ -108,21 +109,21 @@ class Settings(private val sp: SharedPreferences) {
 
     val auto get() = mode == ShootMode.AUTO
 
-    /** Vitesse imposée par l'utilisateur dans le mode courant, ou null si automatique. */
+    /** Shutter speed set by the user in the current mode, or null when automatic. */
     fun fixedNs(): Long? = when (mode) {
         ShootMode.AUTO, ShootMode.P -> null
         ShootMode.FV -> fvSpeedNs.takeIf { it > 0 }
         ShootMode.TV, ShootMode.M -> speedNs.takeIf { it > 0 }
     }
 
-    /** ISO choisi dans le mode courant ; 0 = AUTO. */
+    /** ISO chosen in the current mode; 0 = AUTO. */
     var isoChoice: Int
         get() = when (mode) { ShootMode.AUTO -> 0; ShootMode.FV -> fvIso; ShootMode.M -> mIso.coerceAtLeast(0); else -> iso }
         set(v) = when (mode) { ShootMode.AUTO -> {}; ShootMode.FV -> fvIso = v; ShootMode.M -> mIso = v; else -> iso = v }
 
     fun fixedIso(): Int? = isoChoice.takeIf { it > 0 }
 
-    /** Remet les réglages de prise de vue par défaut, sans toucher à la numérotation des fichiers. */
+    /** Restores the default shooting settings, leaving file numbering untouched. */
     fun reset() {
         mode = ShootMode.P; drive = Drive.SINGLE; afOp = AfOp.ONE_SHOT; afArea = AfArea.POINT
         metering = Metering.EVALUATIVE; flash = Flash.OFF; quality = Quality.L; aspect = Aspect.R4_3

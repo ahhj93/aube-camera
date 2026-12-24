@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Shooting modes -->
+    <string name="mode_auto">Scène intelligente auto</string>
+    <string name="mode_auto_help">L\'appareil choisit tous les réglages.\nCadrez, déclenchez.</string>
+    <string name="mode_fv">Priorité flexible</string>
+    <string name="mode_fv_help">Vitesse et ISO : laissez chacun sur AUTO\nou fixez l\'un, l\'autre, ou les deux.</string>
+    <string name="mode_p">Programme auto</string>
+    <string name="mode_p_help">Exposition automatique. ISO, correction,\nbalance des blancs et AF restent réglables.</string>
+    <string name="mode_tv">Priorité vitesse</string>
+    <string name="mode_tv_help">Vous fixez la vitesse d\'obturation,\nl\'appareil ajuste la sensibilité ISO.</string>
+    <string name="mode_m">Exposition manuelle</string>
+    <string name="mode_m_help">Vous fixez la vitesse et les ISO. L\'échelle\nindique l\'écart avec l\'exposition mesurée.</string>
+    <string name="mode_unavailable_help">Ce capteur ne permet pas de régler la vitesse ni les ISO.</string>
+    <string name="mode_hint">Touchez un mode ou tournez une molette</string>
+
+    <!-- Settings -->
+    <string name="on">Activé</string>
+    <string name="off">Désactivé</string>
+    <string name="off_short">Arrêt</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="shooting_mode">Mode de prise de vue</string>
+    <string name="af_area">Zone AF</string>
+    <string name="af_area_face">Visage + suivi</string>
+    <string name="af_area_point">AF 1 collimateur</string>
+    <string name="af_area_whole">AF zone entière</string>
+    <string name="af_operation">Opération AF</string>
+    <string name="af_one_shot">AF One-Shot</string>
+    <string name="af_servo">AF Servo</string>
+    <string name="manual_focus">Mise au point manuelle</string>
+    <string name="drive_mode">Mode d\'acquisition</string>
+    <string name="drive_single">Vue par vue</string>
+    <string name="drive_burst">Prise de vue en rafale</string>
+    <string name="drive_timer">Retardateur %1$d s</string>
+    <string name="metering_mode">Mode de mesure</string>
+    <string name="metering_evaluative">Mesure évaluative</string>
+    <string name="metering_spot">Mesure spot</string>
+    <string name="metering_center">Mesure pondérée centrale</string>
+    <string name="image_quality">Qualité d\'image</string>
+    <string name="image_quality_value">%1$s — %2$.1f M (%3$d×%4$d)</string>
+    <string name="image_quality_unavailable">%1$s — indisponible</string>
+    <string name="aspect_ratio">Format d\'image</string>
+    <string name="white_balance">Balance des blancs</string>
+    <string name="wb_auto">Auto</string>
+    <string name="wb_daylight">Lumière du jour, env. 5200 K</string>
+    <string name="wb_shade">Ombre, env. 7000 K</string>
+    <string name="wb_cloudy">Nuageux, env. 6000 K</string>
+    <string name="wb_tungsten">Tungstène, env. 3200 K</string>
+    <string name="wb_fluorescent">Lumière fluo blanche, env. 4000 K</string>
+    <string name="color_temperature">Température de couleur</string>
+    <string name="color_temperature_value">Température de couleur : %1$d K</string>
+    <string name="picture_style">Style d\'image</string>
+    <string name="style_standard">Standard</string>
+    <string name="style_landscape">Paysage (contrasté)</string>
+    <string name="style_neutral">Neutre (doux)</string>
+    <string name="style_mono">Monochrome</string>
+    <string name="flash">Flash</string>
+    <string name="flash_off">Flash désactivé</string>
+    <string name="flash_auto">Flash automatique</string>
+    <string name="flash_on">Flash forcé</string>
+    <string name="lens">Objectif</string>
+    <string name="lens_front">Avant</string>
+    <string name="lens_rear">Arrière</string>
+    <string name="lens_front_camera">Caméra avant</string>
+    <string name="lens_rear_value">Arrière %1$s %2$s</string>
+    <string name="touch_shutter">Déclenchement tactile</string>
+    <string name="touch_shutter_on">Déclenchement tactile : activé</string>
+    <string name="touch_shutter_off">Déclenchement tactile : désactivé</string>
+    <string name="exposure_compensation">Correction d\'exposition</string>
+    <string name="ev_value">%1$s IL</string>
+    <string name="iso_speed">Sensibilité ISO</string>
+    <string name="image_review">Durée de revue</string>
+    <string name="seconds">%1$d s</string>
+    <string name="grid">Quadrillage</string>
+    <string name="grid_diagonal">3×3 + diagonales</string>
+    <string name="histogram">Histogramme</string>
+    <string name="brightness">Luminosité</string>
+    <string name="rgb">RVB</string>
+    <string name="mf_peaking">Repères MF (contours nets)</string>
+    <string name="electronic_level">Niveau électronique</string>
+    <string name="beep">Signal sonore</string>
+    <string name="dial_vibration">Vibration des molettes</string>
+    <string name="reset_settings">Réinitialiser les réglages</string>
+    <string name="reset_settings_confirm">Rétablir tous les réglages par défaut ?</string>
+
+    <!-- Menu tabs -->
+    <string name="tab_shoot">PRISE DE VUE</string>
+    <string name="tab_af">AUTOFOCUS</string>
+    <string name="tab_playback">LECTURE</string>
+    <string name="tab_setup">CONFIGURATION</string>
+    <string name="play_images">Lire les images</string>
+    <string name="info_camera2_level">Niveau Camera2</string>
+    <string name="info_manual_exposure">Vitesse et ISO manuels</string>
+    <string name="info_raw">RAW (DNG)</string>
+    <string name="info_shutter_range">Plage de vitesses</string>
+    <string name="info_iso_range">Plage ISO</string>
+    <string name="select">Choisir</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Annuler</string>
+
+    <!-- Why a setting is unavailable -->
+    <string name="blocked_auto_mode">Réglage automatique en mode A+</string>
+    <string name="blocked_af_area">Cet objectif ne permet pas de choisir le collimateur</string>
+    <string name="blocked_fixed_focus">Objectif à mise au point fixe</string>
+    <string name="blocked_no_flash">Cet objectif n\'a pas de flash</string>
+    <string name="blocked_single_lens">Un seul objectif disponible</string>
+    <string name="blocked_manual_focus">Mise au point manuelle indisponible</string>
+    <string name="unsupported">Non pris en charge par ce capteur</string>
+    <string name="unsupported_option">%1$s : non pris en charge par ce capteur</string>
+    <string name="refuse_auto">Mode A+ : tournez la molette de mode pour régler l\'exposition</string>
+    <string name="refuse_speed">Ce capteur ne permet pas de régler la vitesse</string>
+    <string name="refuse_speed_mode">Vitesse réglable en modes Tv, M et Fv</string>
+    <string name="refuse_iso">Ce capteur ne permet pas de régler les ISO</string>
+    <string name="refuse_ev">Correction inutile quand vitesse et ISO sont fixés</string>
+    <string name="refuse_mode">Mode %1$s impossible : capteur sans réglage manuel</string>
+    <string name="refuse_ae_lock_auto">Mémorisation d\'exposition indisponible en A+</string>
+    <string name="refuse_ae_lock">Mémorisation non prise en charge par ce capteur</string>
+
+    <!-- Camera messages -->
+    <string name="ask_permission">Autorisez l\'appareil photo et le stockage : touchez l\'écran</string>
+    <string name="no_camera">Aucune caméra détectée</string>
+    <string name="error_in_use">Caméra utilisée par une autre application</string>
+    <string name="error_device">Err %1$d : caméra indisponible</string>
+    <string name="error_open">Impossible d\'ouvrir la caméra</string>
+    <string name="error_format">Format non pris en charge par ce capteur</string>
+    <string name="error_preview">Impossible de démarrer l\'aperçu</string>
+    <string name="error_photo_stuck">Err 70 : la photo n\'est pas arrivée</string>
+    <string name="error_preview_stuck">Err 80 : aperçu interrompu</string>
+    <string name="error_capture">La photo n\'a pas pu être prise</string>
+    <string name="error_save">Enregistrement impossible : mémoire pleine ou protégée</string>
+    <string name="reconnecting">%1$s — reconnexion…</string>
+    <string name="tap_to_retry">%1$s — touchez l\'écran pour réessayer</string>
+
+    <!-- Playback -->
+    <string name="no_image">Aucune image</string>
+    <string name="share">Partager %1$s</string>
+    <string name="erase">Effacer</string>
+    <string name="erase_confirm">Effacer cette image ?</string>
+    <string name="erase_confirm_raw">Effacer cette image (RAW+JPEG) ?</string>
+    <string name="erase_protected">Android protège cette image : effacez-la depuis la galerie</string>
+    <string name="file_size">%1$.1f Mo</string>
+</resources>

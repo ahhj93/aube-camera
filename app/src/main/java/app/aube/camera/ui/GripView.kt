@@ -24,12 +24,12 @@ import java.util.Random
 
 enum class Btn { MODE, MENU, INFO, SET, PLAY, TRASH, AE_LOCK, AF_ON, UP, DOWN, LEFT, RIGHT }
 
-/** La poignée : déclencheur, molettes et touches, dessinés en relief et utilisables sans quitter l'image des yeux. */
+/** The grip: shutter button, dials and buttons, drawn in relief and usable without looking away from the image. */
 @SuppressLint("ViewConstructor")
 class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     interface Listener {
         fun onShutterDown()
-        /** [fire] est faux si le doigt a glissé hors du déclencheur (annulation). */
+        /** [fire] is false if the finger slid off the shutter button (cancel). */
         fun onShutterUp(fire: Boolean)
         fun onMainDial(steps: Int)
         fun onQuickDial(steps: Int)
@@ -42,7 +42,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         set(v) { if (field != v) { field = v; invalidate() } }
 
     private val g = Gfx()
-    private var u = 1f                 // une unité = 1/360 de la hauteur
+    private var u = 1f                 // one unit = 1/360 of the height
     private val body = Paint()
     private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shutter = RectF()
@@ -51,7 +51,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     private val wheel = RectF()
     private val buttons = LinkedHashMap<Btn, RectF>()
 
-    // Suivi multipoint : un doigt peut garder la mi-course pendant qu'un autre tourne une molette.
+    // Multi-touch tracking: one finger can hold the half-press while another turns a dial.
     private var shutterPointer = -1
     private var dialPointer = -1
     private var dialX = 0f
@@ -86,7 +86,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         button(Btn.PLAY, cx, 330 * u)
         button(Btn.TRASH, cx + dx, 330 * u)
 
-        // Grain du revêtement caoutchouté.
+        // Grain of the rubber coating.
         val n = 96
         val rnd = Random(7)
         val px = IntArray(n * n) { val v = 22 + rnd.nextInt(12); Color.rgb(v, v, v + 2) }
@@ -115,7 +115,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         val cx = modeDial.centerX(); val cy = modeDial.centerY(); val r = modeDial.width() / 2
         disc(c, cx, cy + 1.5f * u, r + 2 * u, Color.BLACK, Color.rgb(8, 8, 9))
         disc(c, cx, cy, r, Color.rgb(70, 70, 74), Color.rgb(24, 24, 26))
-        for (i in 0 until 36) { // crantage
+        for (i in 0 until 36) { // knurling
             val a = i * Math.PI / 18
             g.line(c, cx + (r - 4 * u) * cos(a).toFloat(), cy + (r - 4 * u) * sin(a).toFloat(),
                 cx + (r - 0.8f * u) * cos(a).toFloat(), cy + (r - 0.8f * u) * sin(a).toFloat(), Color.argb(170, 0, 0, 0), 1.4f * u)
@@ -142,7 +142,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         shade.shader = LinearGradient(dial.left, 0f, dial.right, 0f,
             intArrayOf(Color.rgb(16, 16, 17), Color.rgb(84, 84, 88), Color.rgb(16, 16, 17)), null, Shader.TileMode.CLAMP)
         c.drawRoundRect(dial, 5 * u, 5 * u, shade)
-        // Crans d'un cylindre vu de face : ils se resserrent vers les bords.
+        // Ridges of a cylinder seen from the front: they get closer towards the edges.
         val r = dial.width() / 2
         val count = 40
         for (i in 0 until count) {
@@ -193,7 +193,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         }
     }
 
-    // ------------------------------------------------------------------ gestes
+    // ------------------------------------------------------------------ gestures
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -274,7 +274,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         if (id == dialPointer) dialPointer = -1
         if (id == wheelPointer) {
             wheelPointer = -1
-            // Un simple appui sur la couronne équivaut au multicontrôleur.
+            // A plain tap on the ring acts as the multi-controller.
             if (!wheelTurned && !cancelled && abs(wheelAcc) < DETENT / 2) {
                 val dx = x - wheel.centerX(); val dy = y - wheel.centerY()
                 val b = if (abs(dx) > abs(dy)) (if (dx > 0) Btn.RIGHT else Btn.LEFT) else (if (dy > 0) Btn.DOWN else Btn.UP)

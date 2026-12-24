@@ -38,13 +38,13 @@ class LogicTest {
         assertEquals(1.0, Expo.product(t, i) / Expo.product(500_000_000, 100), 0.02)
     }
 
-    /** Boucle fermée : capteur simulé, scène fixe, l'exposition doit converger vers la correction demandée. */
+    /** Closed loop: with a simulated sensor and a fixed scene, exposure must converge to the requested compensation. */
     @Test fun autoExposureConverges() {
         for (target in listOf(-2.0, 0.0, 1.0)) for (start in listOf(1e7, 1e9, 1e11)) {
-            val scene = 0.18 / 2e9 // 18 % de gris pour un produit de 2e9
+            val scene = 0.18 / 2e9 // 18% grey for a product of 2e9
             var p = start
             repeat(25) { p = Expo.step(p, Expo.meterEv((p * scene).coerceAtMost(1.0)), target) }
-            assertTrue("cible $target depuis $start", abs(log2(p / 2e9) - target) < 0.1)
+            assertTrue("target $target from $start", abs(log2(p / 2e9) - target) < 0.1)
         }
     }
 
@@ -75,10 +75,10 @@ class LogicTest {
     }
 
     @Test fun usualPhoneInLandscape() {
-        // Capteur à 90°, écran tourné de 90° : l'image du capteur est déjà droite.
+        // Sensor at 90°, screen rotated by 90°: the sensor image is already upright.
         assertEquals(0, Geometry.sensorToDisplay(90, 90, false))
         assertEquals(180, Geometry.sensorToDisplay(90, 270, false))
-        // Tenu en paysage (270° selon OrientationEventListener) : JPEG sans rotation ; en portrait : 90°.
+        // Held in landscape (270° per OrientationEventListener): no JPEG rotation; in portrait: 90°.
         assertEquals(0, Geometry.jpegOrientation(90, 270, false))
         assertEquals(90, Geometry.jpegOrientation(90, 0, false))
         assertEquals(270, Geometry.jpegOrientation(270, 0, true))
@@ -90,12 +90,12 @@ class LogicTest {
     }
 
     @Test fun kelvinDirectionAndNeutrality() {
-        // Matrice d'un capteur courant (XYZ → capteur).
+        // Matrix of a common sensor (XYZ → sensor).
         val m = doubleArrayOf(0.8, -0.3, -0.1, -0.4, 1.3, 0.1, 0.0, 0.15, 0.6)
         val warm = ColorMath.gains(3000, m, 5003, null, 0)
         val cool = ColorMath.gains(9000, m, 5003, null, 0)
-        assertTrue("régler haut réchauffe : plus de rouge", cool[0] > warm[0])
-        assertTrue("et moins de bleu", cool[2] < warm[2])
+        assertTrue("a high setting warms the image: more red", cool[0] > warm[0])
+        assertTrue("and less blue", cool[2] < warm[2])
         for (k in 2500..10000 step 100) assertTrue(ColorMath.gains(k, m, 5003, null, 0).all { it in 1.0..8.0 })
         val (x, y) = ColorMath.chromaticity(6504)
         assertEquals(0.3127, x, 0.001); assertEquals(0.3290, y, 0.002)
@@ -116,7 +116,7 @@ class LogicTest {
         val r = a.run(IntArray(96 * 128) { grey }, 96, 128, 90, Metering.EVALUATIVE, 0.5f, 0.5f, false)
         assertEquals(128, r.width); assertEquals(96, r.height)
         assertEquals(0.0, Expo.meterEv(r.linear), 0.05)
-        // Point blanc en haut à gauche de l'écran, donc en haut à droite de l'image naturelle (écran à 90°).
+        // White spot at the top left of the screen, hence at the top right of the natural image (screen at 90°).
         val px = IntArray(96 * 128) { i -> if (i % 96 > 72 && i / 96 < 32) -1 else -0x1000000 }
         assertTrue(a.run(px, 96, 128, 90, Metering.SPOT, 0.1f, 0.1f, false).linear > 0.9)
         assertTrue(a.run(px, 96, 128, 90, Metering.SPOT, 0.9f, 0.9f, false).linear < 0.01)

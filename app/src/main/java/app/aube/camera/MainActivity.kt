@@ -50,7 +50,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Chef d'orchestre : relie la caméra, les réglages et les écrans, comme le firmware d'un boîtier. */
+/** Conductor: ties the camera, the settings and the screens together, like a camera's firmware. */
 class MainActivity : Activity(), CameraController.Listener, GripView.Listener, HudView.Listener,
     PlaybackView.Listener, SensorEventListener, TextureView.SurfaceTextureListener {
 
@@ -82,11 +82,11 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private var preview: Size? = null
     private var resumed = false
     private var ready = false
-    /** Tentatives de réouverture depuis la dernière période de bon fonctionnement. */
+    /** Reopen attempts since the camera last ran properly. */
     private var retries = 0
     private var lastQuick = 0
 
-    // Exposition
+    // Exposure
     private var product = 10_000_000.0 * 100
     private var lastInfo: FrameInfo? = null
     private var meter = 0.0
@@ -95,10 +95,10 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private var small: Bitmap? = null
     private var peakingBitmap: Bitmap? = null
 
-    // Mise au point
+    // Focus
     private var afU = 0.5f
     private var afV = 0.5f
-    /** En AF visage, le point n'est imposé qu'après un toucher ou la détection d'un visage. */
+    /** In face AF, the point is only imposed after a tap or once a face is detected. */
     private var afTouched = false
     private var facePoint: Pair<Float, Float>? = null
     private var focusPos = 0
@@ -109,7 +109,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private var countdownStep: Runnable? = null
     private var permissionAsked = false
 
-    // ------------------------------------------------------------------ cycle de vie
+    // ------------------------------------------------------------------ lifecycle
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -120,7 +120,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         s = Settings(getSharedPreferences("aube", MODE_PRIVATE))
         controller = CameraController(applicationContext, this)
         controller.nextNumber = { PhotoStore.nextFree(s.fileNo).also { s.fileNo = it } }
-        catalog = Catalog(s, { caps }, { cameras }, ::settingsChanged, { show(Screen.PLAY) }, ::chooseMode)
+        catalog = Catalog(resources, s, { caps }, { cameras }, ::settingsChanged, { show(Screen.PLAY) }, ::chooseMode)
         st.left = catalog.left; st.right = catalog.right; st.touchShutter = catalog.touchShutter
 
         texture = TextureView(this).also { it.surfaceTextureListener = this }
@@ -141,7 +141,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         tone = try { ToneGenerator(AudioManager.STREAM_SYSTEM, 60) } catch (e: RuntimeException) { null }
         orientation = object : OrientationEventListener(this) {
             override fun onOrientationChanged(o: Int) {
-                if (o == ORIENTATION_UNKNOWN) return // téléphone à plat : on garde la dernière orientation
+                if (o == ORIENTATION_UNKNOWN) return // phone lying flat: keep the last orientation
                 val near = (o + 45) / 90 * 90 % 360
                 val gap = Math.abs((o - near + 540) % 360 - 180)
                 if (gap < 35) controller.deviceDegrees = near
@@ -216,8 +216,8 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private var appliedDegrees = -1
 
     /**
-     * D'un paysage à l'autre, Android ne prévient pas l'activité, et l'écran qu'elle connaît peut encore
-     * annoncer l'ancienne rotation : on lit l'écran réel, et la boucle d'affichage revérifie.
+     * From one landscape to the other, Android does not notify the activity, and the display it knows may
+     * still report the old rotation: read the real display, and let the refresh loop check again.
      */
     private fun followRotation() {
         val d = displayDegrees()
@@ -229,7 +229,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private val realDisplay by lazy { (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY) }
     private fun displayDegrees() = realDisplay.rotation * 90
 
-    // ------------------------------------------------------------------ autorisations
+    // ------------------------------------------------------------------ permissions
 
     private fun needed(): List<String> = buildList {
         add(Manifest.permission.CAMERA)
@@ -241,7 +241,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     private fun askPermission() {
         val denied = needed().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (permissionAsked && denied.none { shouldShowRequestPermissionRationale(it) }) {
-            // Refus définitif : seul l'écran des paramètres peut revenir dessus.
+            // Permanently denied: only the settings screen can undo it.
             startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
             return
         }
@@ -250,10 +250,10 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     }
 
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) {
-        if (granted()) { if (resumed) openCamera() } else message("Autorisez l'appareil photo et le stockage : touchez l'écran", 0)
+        if (granted()) { if (resumed) openCamera() } else message(getString(R.string.ask_permission), 0)
     }
 
-    // ------------------------------------------------------------------ caméra
+    // ------------------------------------------------------------------ camera
 
     private fun openCamera() {
         val surface = texture.surfaceTexture
@@ -262,7 +262,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
             cameras = try { CameraCaps.all(this) } catch (e: Exception) { emptyList() }
         }
         val c = cameras.firstOrNull { it.id == s.cameraId } ?: cameras.firstOrNull()
-        if (c == null) { message("Aucune caméra détectée", 0); return }
+        if (c == null) { message(getString(R.string.no_camera), 0); return }
         if (c.id != caps?.id) { zoom = 1f; focusPos = 0; aeLock = false; adapt(c) }
         caps = c
         val photo = c.photoSize(s.quality, s.aspect) ?: c.photoSize(Quality.L, s.aspect)!!.also { s.quality = Quality.L }
@@ -274,13 +274,13 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         st.remaining = PhotoStore.remaining(photo.width, photo.height, s.quality == Quality.RAW_L)
         st.buffer = if (s.quality == Quality.RAW_L) 2 else CameraController.BUFFER
         st.message = null
-        // Valeur de départ seulement : ensuite, c'est le capteur d'orientation qui fait foi.
+        // Initial value only: from then on, the orientation sensor is the reference.
         if (controller.deviceDegrees < 0) controller.deviceDegrees = (360 - displayDegrees()) % 360
         controller.open(c, surface, photo, s.quality == Quality.RAW_L, displayDegrees(), params())
         refresh()
     }
 
-    /** Ramène à des valeurs possibles les réglages que ce module ne connaît pas. */
+    /** Falls back to supported values for settings this module does not know. */
     private fun adapt(c: CameraCaps) {
         if (!c.manualSensor && s.mode.needsManual) s.mode = ShootMode.P
         if (s.afOp == AfOp.MF && !c.manualFocus) s.afOp = AfOp.ONE_SHOT
@@ -293,7 +293,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
 
     override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) = openCamera()
     override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) {
-        // TextureView vient d'imposer la taille de la vue aux images : on rétablit celle de l'aperçu.
+        // TextureView has just forced the view size on the frames: restore the preview size.
         preview?.let { t.setDefaultBufferSize(it.width, it.height) }
         applyTransform()
     }
@@ -303,7 +303,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     override fun onSessionReady(caps: CameraCaps, preview: Size) {
         this.preview = preview
         ready = true
-        controller.setDisplay(displayDegrees()) // a pu changer pendant l'ouverture
+        controller.setDisplay(displayDegrees()) // may have changed while opening
         main.removeCallbacks(stable)
         main.postDelayed(stable, 8000)
         applyTransform()
@@ -311,7 +311,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         refresh()
     }
 
-    /** Redresse l'aperçu : TextureView le fournit dans l'orientation naturelle du téléphone, étiré à la vue. */
+    /** Straightens the preview: TextureView delivers it in the phone's natural orientation, stretched to the view. */
     private fun applyTransform() {
         val c = caps ?: return
         val p = preview ?: return
@@ -331,7 +331,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         appliedDegrees = deg
     }
 
-    /** AE du téléphone, ou exposition pilotée par l'application (cf. Expo). */
+    /** The phone's AE, or exposure driven by the app (see Expo). */
     private fun hardwareAe() = caps?.manualSensor != true || (s.fixedNs() == null && s.fixedIso() == null)
 
     private fun solve(c: CameraCaps) = Expo.solve(product, s.fixedNs(), s.fixedIso(), c.nsRange, c.isoRange)
@@ -381,7 +381,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         refresh(force = false)
     }
 
-    // ------------------------------------------------------------------ mesure de l'aperçu
+    // ------------------------------------------------------------------ preview metering
 
     private val tick = object : Runnable {
         override fun run() {
@@ -397,7 +397,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         val p = preview ?: return
         val mf = s.afOp == AfOp.MF && s.peaking && c.manualFocus && !s.auto
         val soft = !hardwareAe()
-        if (!soft && !mf && s.info != 1) return // rien à mesurer : on économise la batterie
+        if (!soft && !mf && s.info != 1) return // nothing to measure: save battery
         val long = if (mf) 320 else 128
         val short = (long.toLong() * p.height / p.width).toInt().coerceAtLeast(16)
         val turned = c.sensorOrientation % 180 != 0
@@ -428,7 +428,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         if (!hardwareAe() && measured != null && measured > 0) {
             val ev = Expo.meterEv(r.linear)
             if (s.fixedNs() != null && s.fixedIso() != null) {
-                // Tout manuel : écart entre l'exposition demandée et celle que l'appareil aurait choisie.
+                // Fully manual: offset between the requested exposure and the one the camera would have picked.
                 val c = caps ?: return
                 val asked = solve(c)
                 val now = ev + log2(Expo.product(asked.ns, asked.iso) / measured)
@@ -441,11 +441,11 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         refresh(force = false)
     }
 
-    // ------------------------------------------------------------------ affichage
+    // ------------------------------------------------------------------ display
 
     private var shown = 0
 
-    /** Recalcule l'affichage. Sans [force], ne redessine que si une valeur visible a changé (batterie). */
+    /** Recomputes the display. Without [force], only redraws if a visible value changed (battery). */
     private fun refresh(force: Boolean = true) {
         val c = caps
         st.mode = s.mode
@@ -459,7 +459,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         st.wb = s.wb
         st.kelvin = s.kelvin
         st.kelvinActive = st.quick >= 0 && st.items.getOrNull(st.quick) === catalog.wb && s.wb == Wb.KELVIN && c?.kelvin == true
-        // Un réglage gardé d'un autre objectif ne compte pas si celui-ci ne sait pas l'appliquer.
+        // A setting kept from another lens does not count if this one cannot apply it.
         st.speedAuto = hardwareAe() || s.fixedNs() == null
         st.isoAuto = hardwareAe() || s.fixedIso() == null
         st.aperture = PhotoStore.apertureLabel(lastInfo?.aperture?.takeIf { it > 0 } ?: c?.aperture ?: 0f)
@@ -540,7 +540,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         return if (m >= 3) "%.0f m".format(m) else if (m >= 1) "%.1f m".format(m) else "%.0f cm".format(m * 100)
     }
 
-    /** Message bref en surimpression ; [ms] = 0 pour le laisser affiché. */
+    /** Short overlay message; [ms] = 0 keeps it on screen. */
     private fun message(text: String, ms: Long = 2200) {
         st.message = text
         main.removeCallbacks(clearMessage)
@@ -574,11 +574,11 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         val c = caps
         if (m.needsManual && c != null && !c.manualSensor) {
             show(Screen.SHOOT)
-            message("Mode ${m.label} impossible : capteur sans réglage manuel")
+            message(getString(R.string.refuse_mode, m.label))
             return
         }
         s.mode = m
-        // Première utilisation : on part de l'exposition mesurée plutôt que d'une valeur arbitraire.
+        // First use: start from the metered exposure rather than an arbitrary value.
         val ns = lastInfo?.ns
         val iso = lastInfo?.iso
         if (c != null && (m == ShootMode.TV || m == ShootMode.M) && s.speedNs == 0L) {
@@ -592,21 +592,21 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         if (screen == Screen.MODE) show(Screen.SHOOT)
     }
 
-    // ------------------------------------------------------------------ réglages directs
+    // ------------------------------------------------------------------ direct settings
 
     private fun tickHaptic() {
         if (s.haptic) grip.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    /** Raison pour laquelle [p] n'est pas réglable maintenant, ou null. */
+    /** Why [p] cannot be adjusted right now, or null. */
     private fun refusal(p: Param): String? {
         val manual = caps?.manualSensor == true
         return when {
-            s.auto -> "Mode A+ : tournez la molette de mode pour régler l'exposition"
-            p == Param.SPEED && !manual -> "Ce capteur ne permet pas de régler la vitesse"
-            p == Param.SPEED && s.mode == ShootMode.P -> "Vitesse réglable en modes Tv, M et Fv"
-            p == Param.ISO && !manual -> "Ce capteur ne permet pas de régler les ISO"
-            p == Param.EV && s.fixedNs() != null && s.fixedIso() != null -> "Correction inutile quand vitesse et ISO sont fixés"
+            s.auto -> getString(R.string.refuse_auto)
+            p == Param.SPEED && !manual -> getString(R.string.refuse_speed)
+            p == Param.SPEED && s.mode == ShootMode.P -> getString(R.string.refuse_speed_mode)
+            p == Param.ISO && !manual -> getString(R.string.refuse_iso)
+            p == Param.EV && s.fixedNs() != null && s.fixedIso() != null -> getString(R.string.refuse_ev)
             else -> null
         }
     }
@@ -620,7 +620,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
                 if (l.isEmpty()) return
                 val cur = s.fixedNs()?.let { l.indexOf(Stops.nearestSpeed(it, l)) } ?: -1
                 if (s.mode == ShootMode.FV) {
-                    // Depuis AUTO, le premier cran part de la vitesse mesurée.
+                    // From AUTO, the first click starts at the metered shutter speed.
                     val from = if (cur < 0 && d > 0) l.indexOf(Stops.nearestSpeed(lastInfo?.ns ?: 8_000_000L, l)) - 1 else cur
                     val i = (from + d).coerceIn(-1, l.lastIndex)
                     s.fvSpeedNs = if (i < 0) 0 else l[i].ns
@@ -659,7 +659,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     override fun onQuickOpen(index: Int) {
         st.selected = null
         var i = if (index >= 0) index else lastQuick
-        // En A+, on se place sur le premier réglage encore disponible.
+        // In A+, select the first setting still available.
         if (st.items[i].blocked() != null) i = st.items.indexOfFirst { it.blocked() == null }.coerceAtLeast(0)
         st.quick = i
         lastQuick = i
@@ -677,7 +677,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
     override fun onKelvin(kelvin: Int) { if (kelvin != s.kelvin) { s.kelvin = kelvin; tickHaptic(); settingsChanged(false) } }
     override fun onTouchShutterToggle() {
         s.touchShutter = !s.touchShutter
-        message("Déclenchement tactile : ${if (s.touchShutter) "activé" else "désactivé"}", 1400)
+        message(getString(if (s.touchShutter) R.string.touch_shutter_on else R.string.touch_shutter_off), 1400)
         refresh()
     }
 
@@ -691,7 +691,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         pushParams(); refresh()
     }
 
-    // ------------------------------------------------------------------ poignée
+    // ------------------------------------------------------------------ grip
 
     override fun onMainDial(steps: Int) = turn(steps, true)
     override fun onQuickDial(steps: Int) = turn(steps, false)
@@ -753,11 +753,11 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
                 else -> onQuickOpen(-1)
             }
             Btn.AE_LOCK -> when {
-                s.auto -> message("Mémorisation d'exposition indisponible en A+")
-                hardwareAe() && caps?.aeLock == false -> message("Mémorisation non prise en charge par ce capteur")
+                s.auto -> message(getString(R.string.refuse_ae_lock_auto))
+                hardwareAe() && caps?.aeLock == false -> message(getString(R.string.refuse_ae_lock))
                 else -> { aeLock = !aeLock; pushParams(); refresh() }
             }
-            Btn.TRASH -> { afU = 0.5f; afV = 0.5f; afTouched = false; pushParams(); refresh() } // recentre le collimateur
+            Btn.TRASH -> { afU = 0.5f; afV = 0.5f; afTouched = false; pushParams(); refresh() } // re-centers the AF point
             Btn.LEFT, Btn.RIGHT -> {
                 val d = if (b == Btn.RIGHT) 1 else -1
                 if (st.quick >= 0) moveQuick(d) else moveAf(d * 0.04f, 0f)
@@ -781,9 +781,9 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         pushParams(); refresh()
     }
 
-    // ------------------------------------------------------------------ déclenchement
+    // ------------------------------------------------------------------ shutter release
 
-    /** Lance la mise au point sur le visage principal, le collimateur ou la zone entière. */
+    /** Starts focusing on the main face, the AF point or the whole area. */
     private fun focusNow() {
         main.removeCallbacks(unlock)
         facePoint = if (area() == AfArea.FACE) lastInfo?.faces?.maxByOrNull { it.width() * it.height() }
@@ -797,7 +797,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
 
     override fun onShutterDown() {
         if (s.haptic) grip.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        // Comme sur un reflex, la mi-course ramène toujours à la prise de vue.
+        // As on a real camera, a half-press always returns to shooting.
         if (screen != Screen.SHOOT) { ignoreRelease = true; show(Screen.SHOOT); return }
         if (countdownStep != null) { ignoreRelease = true; cancelCountdown(); return }
         if (!ready) { ignoreRelease = true; onImageTap(0.5f, 0.5f); return }
@@ -831,7 +831,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
             afU = x.coerceIn(0.06f, 0.94f); afV = y.coerceIn(0.08f, 0.92f); afTouched = true
         }
         focusNow()
-        // Toucher un point l'emporte sur le visage détecté.
+        // Tapping a point overrides the detected face.
         if (area() == AfArea.FACE) { facePoint = null; pushParams(); controller.halfPress() }
         refresh()
         if (s.touchShutter) when (s.drive) {
@@ -879,7 +879,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         st.shooting = true
         hud.invalidate()
         val ns = if (hardwareAe()) lastInfo?.ns ?: 0 else caps?.let { solve(it).ns } ?: 0
-        // Noir bref comme l'obturateur ; pour une pose longue, il dure le temps de la pose.
+        // Brief blackout, like a shutter; for a long exposure it lasts as long as the exposure.
         main.postDelayed(endBlackout, (ns / 1_000_000).coerceIn(70, 32_000))
     }
 
@@ -927,10 +927,10 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         cancelCountdown()
         if (!resumed) return
         if (retries < 4) {
-            message("$message — reconnexion…", 0)
+            message(getString(R.string.reconnecting, message), 0)
             main.removeCallbacks(reopen)
             main.postDelayed(reopen, 700L shl retries++)
-        } else message("$message — touchez l'écran pour réessayer", 0)
+        } else message(getString(R.string.tap_to_retry, message), 0)
         refresh()
     }
 
@@ -938,17 +938,17 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         if (resumed) message(message, 4000)
     }
 
-    // ------------------------------------------------------------------ lecture
+    // ------------------------------------------------------------------ playback
 
     override fun onPlaybackClosed() = show(Screen.SHOOT)
 
     override fun onShare(p: Photo) {
         val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, p.uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(send, "Partager ${p.name}"))
+        startActivity(Intent.createChooser(send, getString(R.string.share, p.name)))
     }
 
-    // ------------------------------------------------------------------ touches physiques
+    // ------------------------------------------------------------------ hardware keys
 
     private var keyDown = false
 
@@ -987,7 +987,7 @@ class MainActivity : Activity(), CameraController.Listener, GripView.Listener, H
         }
     }
 
-    // ------------------------------------------------------------------ niveau électronique
+    // ------------------------------------------------------------------ electronic level
 
     private fun updateLevelSensor() {
         sensors.unregisterListener(this)

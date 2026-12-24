@@ -7,27 +7,27 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Exposition semi-automatique logicielle.
+ * Software semi-automatic exposure.
  *
- * Camera2 ne connaît que « tout auto » ou « tout manuel ». Dès que l'utilisateur fixe la vitesse OU les ISO,
- * on coupe l'AE du téléphone et on ajuste l'autre paramètre ici, d'après la luminance de l'aperçu.
- * L'exposition est manipulée comme un produit « temps (ns) × ISO », l'ouverture d'un téléphone étant fixe.
+ * Camera2 only knows "all auto" or "all manual". As soon as the user sets the shutter speed OR the ISO,
+ * the phone's AE is turned off and the other parameter is adjusted here, from the preview luminance.
+ * Exposure is handled as a "time (ns) × ISO" product, since a phone's aperture is fixed.
  */
 object Expo {
-    /** Gris moyen à 18 %, en lumière linéaire. */
+    /** 18% middle grey, in linear light. */
     const val GREY = 0.18
 
-    /** Au-delà, l'aperçu saccaderait : on simule la pose longue en montant les ISO de l'aperçu. */
+    /** Beyond this the preview would stutter: long exposures are simulated by raising the preview ISO. */
     const val MAX_PREVIEW_NS = 66_666_667L
 
     class Solved(val ns: Long, val iso: Int, val outOfRange: Boolean)
 
-    /** Écart en IL entre la luminance mesurée et le gris moyen (positif = trop clair). */
+    /** Offset in EV between the measured luminance and middle grey (positive = too bright). */
     fun meterEv(linear: Double): Double = log2(linear.coerceIn(0.0005, 1.0) / GREY)
 
     fun product(ns: Long, iso: Int): Double = ns.toDouble() * iso
 
-    /** Prochain produit visé, à partir de l'exposition réellement appliquée à l'image mesurée. */
+    /** Next target product, based on the exposure actually applied to the measured frame. */
     fun step(measuredProduct: Double, meterEv: Double, targetEv: Double): Double {
         val error = targetEv - meterEv
         if (abs(error) < 0.08) return measuredProduct
@@ -48,17 +48,17 @@ object Expo {
         return Solved(ns.roundToLong().coerceIn(nsRange), iso, outside(ns, nsRange.first.toDouble(), nsRange.last.toDouble()))
     }
 
-    // Un sixième d'IL de tolérance, pour ne pas clignoter à la limite exacte de la plage.
+    // 1/6 EV of tolerance, so the value does not blink right at the edge of the range.
     private fun outside(v: Double, lo: Double, hi: Double) = v < lo * 0.89 || v > hi * 1.12
 
-    /** Couple (ns, iso) d'aperçu qui reproduit le rendu de la photo tout en restant fluide. */
+    /** Preview (ns, iso) pair that looks like the photo while staying smooth. */
     fun forPreview(ns: Long, iso: Int, isoRange: IntRange): Pair<Long, Int> {
         if (ns <= MAX_PREVIEW_NS) return ns to iso
         val boosted = (product(ns, iso) / MAX_PREVIEW_NS).roundToInt().coerceIn(isoRange)
         return MAX_PREVIEW_NS to boosted
     }
 
-    /** Convertit une correction en tiers d'IL vers les pas natifs de l'AE du téléphone. */
+    /** Converts a compensation in 1/3 EV to the native steps of the phone's AE. */
     fun evToSteps(thirds: Int, step: Double, range: IntRange): Int =
         if (step <= 0) 0 else (thirds / 3.0 / step).roundToInt().coerceIn(range)
 }

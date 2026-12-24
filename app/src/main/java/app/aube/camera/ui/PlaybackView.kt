@@ -16,16 +16,16 @@ import android.view.ScaleGestureDetector
 import app.aube.camera.Photo
 import app.aube.camera.PhotoInfo
 import app.aube.camera.PhotoStore
-import java.text.SimpleDateFormat
+import app.aube.camera.R
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/** Lecture des images : plein écran, zoom, fiche technique avec histogramme, index et effacement. */
+/** Image playback: full screen, zoom, shooting data with histogram, index and erase. */
 @SuppressLint("ViewConstructor")
 class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) {
     interface Listener {
@@ -58,7 +58,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
     private val r = RectF()
     private val path = Path()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val date = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.FRANCE)
+    private val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
 
     fun open() {
         loaded = false; grid = false; askDelete = false; note = null; resetZoom()
@@ -74,7 +74,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
 
     fun shutdown() { worker.shutdownNow() }
 
-    // ------------------------------------------------------------------ touches
+    // ------------------------------------------------------------------ buttons
 
     fun turn(d: Int) {
         when {
@@ -121,7 +121,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
     private fun show(i: Int) {
         if (photos.isEmpty()) return
         note = null
-        index = if (grid) i.coerceIn(photos.indices) else i.mod(photos.size) // la lecture boucle, comme sur un boîtier
+        index = if (grid) i.coerceIn(photos.indices) else i.mod(photos.size) // playback wraps around, as on a real camera
         resetZoom()
     }
 
@@ -130,10 +130,10 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
     private fun delete() {
         val p = photos.getOrNull(index) ?: return
         askDelete = false
-        if (PhotoStore.delete(context, p)) load { index } else note = "Android protège cette image : effacez-la depuis la galerie"
+        if (PhotoStore.delete(context, p)) load { index } else note = context.getString(R.string.erase_protected)
     }
 
-    // ------------------------------------------------------------------ chargement
+    // ------------------------------------------------------------------ loading
 
     private fun <T : Any> cached(cache: LruCache<Long, T>, kind: String, p: Photo, make: () -> T?): T? {
         cache[p.id]?.let { return it }
@@ -141,7 +141,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         if (pending.add(k) && !worker.isShutdown) worker.execute {
             val v = try { make() } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
             main.post {
-                if (v != null) { cache.put(p.id, v); pending.remove(k) } // un échec reste marqué : pas de boucle
+                if (v != null) { cache.put(p.id, v); pending.remove(k) } // a failure stays marked: no endless retry
                 invalidate()
             }
         }
@@ -162,13 +162,13 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         Details(PhotoStore.info(context, p.uri), hist)
     }
 
-    // ------------------------------------------------------------------ dessin
+    // ------------------------------------------------------------------ drawing
 
     override fun render(c: Canvas) {
         c.drawColor(Color.BLACK)
         val p = photos.getOrNull(index)
         if (p == null) {
-            if (loaded) g.text(c, "Aucune image", w / 2, h / 2, 22 * u, C.GREY)
+            if (loaded) g.text(c, context.getString(R.string.no_image), w / 2, h / 2, 22 * u, C.GREY)
             return
         }
         if (grid) { drawGrid(c); return }
@@ -236,17 +236,17 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         path.lineTo(ri, b); path.close()
         c.drawPath(path, g.fill.apply { shader = null; color = Color.rgb(214, 214, 218) })
         for (i in 1..3) g.line(c, l + (ri - l) * i / 4, t, l + (ri - l) * i / 4, b, Color.argb(90, 120, 120, 126), 0.8f * u)
-        g.text(c, "Luminosité", l, 164 * u, 12 * u, C.GREY, Paint.Align.LEFT)
+        g.text(c, context.getString(R.string.brightness), l, 164 * u, 12 * u, C.GREY, Paint.Align.LEFT)
 
         val i = d.info
         val y = 246 * u
         g.box(c, 14 * u, y - 24 * u, w - 14 * u, y + 24 * u, Color.rgb(30, 30, 34), 4 * u)
-        val cells = listOf(i?.speed ?: "--", i?.aperture ?: "F--", "ISO " + (i?.iso ?: "--"), (i?.ev ?: "±0") + " IL", i?.focal ?: "--")
+        val cells = listOf(i?.speed ?: "--", i?.aperture ?: "F--", "ISO " + (i?.iso ?: "--"), context.getString(R.string.ev_value, i?.ev ?: "±0"), i?.focal ?: "--")
         val cw = (w - 28 * u) / cells.size
         cells.forEachIndexed { k, s -> g.text(c, s, 14 * u + cw * (k + 0.5f), y, 18 * u, bold = true, maxW = cw - 8 * u) }
         val size = if ((i?.width ?: 0) > 0) "%.1f M   %d×%d".format(i!!.width / 1e6 * i.height, i.width, i.height) else ""
         g.text(c, (if (p.hasRaw) "RAW+JPEG   " else "JPEG   ") + size, 18 * u, 296 * u, 15 * u, align = Paint.Align.LEFT)
-        g.text(c, "%.1f Mo".format(p.size / 1e6), w - 18 * u, 296 * u, 15 * u, align = Paint.Align.RIGHT)
+        g.text(c, context.getString(R.string.file_size, p.size / 1e6), w - 18 * u, 296 * u, 15 * u, align = Paint.Align.RIGHT)
         g.text(c, date.format(Date(p.takenMs)), 18 * u, 322 * u, 15 * u, C.GREY, Paint.Align.LEFT)
     }
 
@@ -288,8 +288,8 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
     private fun drawDelete(c: Canvas) {
         val t = h - 88 * u
         g.box(c, 0f, t, w, h, Color.argb(225, 22, 22, 25))
-        g.text(c, if (photos[index].hasRaw) "Effacer cette image (RAW+JPEG) ?" else "Effacer cette image ?", w / 2, t + 20 * u, 17 * u, bold = true)
-        for ((k, label) in listOf("Annuler", "Effacer").withIndex()) {
+        g.text(c, context.getString(if (photos[index].hasRaw) R.string.erase_confirm_raw else R.string.erase_confirm), w / 2, t + 20 * u, 17 * u, bold = true)
+        for ((k, label) in listOf(context.getString(R.string.cancel), context.getString(R.string.erase)).withIndex()) {
             val l = w * (if (k == 0) 0.2f else 0.52f)
             r.set(l, t + 40 * u, l + w * 0.28f, t + 76 * u)
             g.box(c, r, Color.rgb(52, 52, 57), 4 * u)
@@ -299,7 +299,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         }
     }
 
-    // ------------------------------------------------------------------ tactile
+    // ------------------------------------------------------------------ touch
 
     private var downX = 0f
     private var downY = 0f
@@ -323,7 +323,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         }
 
         override fun onScaleEnd(d: ScaleGestureDetector) {
-            if (scale < 0.85f && !askDelete) grid = true // pincer depuis le plein écran ouvre l'index
+            if (scale < 0.85f && !askDelete) grid = true // pinching in from full screen opens the index
             if (scale < 1.02f) resetZoom()
             invalidate()
         }
@@ -335,7 +335,7 @@ class PlaybackView(ctx: Context, private val listener: Listener) : LcdView(ctx) 
         pinch.onTouchEvent(e)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; lastX = e.x; lastY = e.y; moved = false; pinched = false; drag = 0f }
-            MotionEvent.ACTION_POINTER_UP -> { // le doigt restant ne doit pas faire sauter l'image
+            MotionEvent.ACTION_POINTER_UP -> { // the remaining finger must not make the image jump
                 val k = if (e.actionIndex == 0) 1 else 0
                 lastX = e.getX(k); lastY = e.getY(k)
             }

@@ -13,6 +13,7 @@ import android.view.ScaleGestureDetector
 import app.aube.camera.AfUi
 import app.aube.camera.Grid
 import app.aube.camera.Param
+import app.aube.camera.R
 import app.aube.camera.Setting
 import app.aube.camera.ShootMode
 import app.aube.camera.Wb
@@ -21,7 +22,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** Tout ce que montre la visée. Rempli par l'activité, dessiné par [HudView]. */
+/** Everything shown in live view. Filled in by the activity, drawn by [HudView]. */
 class HudState {
     var mode = ShootMode.P
     var remaining = 0
@@ -34,7 +35,7 @@ class HudState {
     var aperture = "F--"
     var iso = "--"
     var isoAuto = true
-    /** Valeur calculée hors des capacités du capteur : elle clignote. */
+    /** Computed value beyond the sensor's range: it blinks. */
     var outOfRange = false
     var ev = 0f
     var aeLock = false
@@ -46,7 +47,7 @@ class HudState {
     var rulerTight = false
 
     var af = AfUi.IDLE
-    /** Cadres en coordonnées image 0..1. */
+    /** Frames in image coordinates 0..1. */
     var frames: List<RectF> = emptyList()
     var wholeFrame = false
     var manualFocus = false
@@ -65,7 +66,7 @@ class HudState {
     var left: List<Setting> = emptyList()
     var right: List<Setting> = emptyList()
     var touchShutter: Setting? = null
-    /** Réglage actif de l'écran Q, ou -1. */
+    /** Active setting of the Q screen, or -1. */
     var quick = -1
     var wb = Wb.AUTO
     var kelvin = 5200
@@ -96,7 +97,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         fun onUnavailable(reason: String)
     }
 
-    /** Emplacement de l'image dans l'écran. */
+    /** Where the image sits on the screen. */
     val image = RectF()
     private val r = RectF()
     private val path = Path()
@@ -176,10 +177,10 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         }
     }
 
-    /** Niveau électronique : la barre suit l'horizon et devient verte à moins d'un degré. */
+    /** Electronic level: the bar follows the horizon and turns green within one degree. */
     private fun drawLevel(c: Canvas) {
         val cx = image.centerX(); val cy = image.centerY()
-        val off = (s.roll + 405f) % 90f - 45f // écart au quart de tour le plus proche : vaut aussi en cadrage vertical
+        val off = (s.roll + 405f) % 90f - 45f // offset from the nearest quarter turn, so it also works for vertical framing
         val ok = abs(off) < 1f
         val okPitch = abs(s.pitch) < 1f
         val half = 62 * u
@@ -209,7 +210,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.text(c, "${s.buffer}", 149 * u, y, 15 * u, shadow = true)
         if (s.zoom > 1.01f) g.text(c, "%.1f×".format(s.zoom), 184 * u, y, 15 * u, C.WHITE, bold = true, shadow = true)
 
-        // Batterie
+        // Battery
         val bx = w - 40 * u
         val low = s.battery <= 15
         g.box(c, bx - 7 * u, 8 * u, w - 6 * u, 32 * u, C.GLASS, 3 * u)
@@ -253,7 +254,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
             hit(r) { listener.onSelectParam(Param.FOCUS) }
         }
         if (s.selected == null || s.selected == Param.FOCUS) {
-            val lx = if (s.selected == null) rx else rx - cw - 6 * u // la réglette repousse la loupe hors de la colonne
+            val lx = if (s.selected == null) rx else rx - cw - 6 * u // the ruler pushes the magnifier out of the column
             r.set(lx, by, lx + cw, by + ch)
             g.box(c, r, if (s.loupe) C.ORANGE else C.GLASS, 4 * u)
             Icons.draw(c, Ic.LOUPE, r.centerX(), r.centerY(), 21 * u, C.WHITE)
@@ -265,7 +266,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         r.set(x, y, x + cw, y + ch)
         val active = s.quick == index
         val blocked = st.blocked()
-        // En A+, comme sur un vrai boîtier, on masque ce qui n'est pas réglable.
+        // In A+, as on a real camera, hide what cannot be adjusted.
         if (blocked != null && s.mode == ShootMode.AUTO && !active) return
         g.box(c, r, C.GLASS, 4 * u)
         if (active) g.frame(c, r, C.ORANGE, 2.4f * u, 4 * u)
@@ -309,7 +310,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
     }
 
     private fun histogram(c: Canvas, v: IntArray, x: Float, y: Float, hw: Float, hh: Float, color: Int) {
-        // On écrête les pics isolés pour garder le reste de la courbe lisible.
+        // Clip isolated peaks to keep the rest of the curve readable.
         val top = max(1, v.sortedArray()[v.size - 3])
         path.rewind()
         path.moveTo(x, y + hh)
@@ -319,7 +320,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         c.drawPath(path, g.fill.apply { shader = null; this.color = color })
     }
 
-    // ------------------------------------------------------------------ barre d'exposition
+    // ------------------------------------------------------------------ exposure bar
 
     private fun drawBar(c: Canvas) {
         val top = h - barH
@@ -356,7 +357,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.frame(c, r, C.ORANGE, 1.6f * u, 4 * u)
     }
 
-    /** Échelle « -3..2..1..0..1..2..3+ » et son repère. */
+    /** "-3..2..1..0..1..2..3+" scale and its marker. */
     private fun drawScale(c: Canvas, l: Float, ri: Float, cy: Float) {
         val mid = (l + ri) / 2
         val unit = (ri - l) / 2 / 3.35f
@@ -412,7 +413,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
 
     private fun rulerGap() = (if (s.rulerTight) 12 else 62) * u
 
-    // ------------------------------------------------------------------ écran Q
+    // ------------------------------------------------------------------ Q screen
 
     private fun drawStrip(c: Canvas) {
         val st = s.items.getOrNull(s.quick) ?: return
@@ -441,7 +442,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
             if (o.icon != null && o.icon != Ic.FLIP) Icons.draw(c, o.icon, r.centerX(), r.centerY(), min(28 * u, cw * 0.62f), color)
             else lines(c, o.short, r, color, 15 * u)
             hit(x, y - 4 * u, x + cw, h) {
-                if (o.enabled) listener.onQuickOption(i) else listener.onUnavailable("${o.label.substringBefore(" — ").substringBefore(" : ")} : non pris en charge par ce capteur")
+                if (o.enabled) listener.onQuickOption(i) else listener.onUnavailable(context.getString(R.string.unsupported_option, o.name))
             }
             x += cw
         }
@@ -453,7 +454,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
             val kx = kelvinL + (kelvinR - kelvinL) * t
             for (i in 0 until 40) {
                 val f = i / 40f
-                // Du bleu au doré : effet du réglage sur l'image.
+                // From blue to gold: the effect of the setting on the image.
                 g.box(c, kelvinL + (kelvinR - kelvinL) * f, sy - 3 * u, kelvinL + (kelvinR - kelvinL) * (f + 0.026f), sy + 3 * u,
                     Color.rgb((90 + 165 * f).toInt(), (150 + 30 * f).toInt(), (255 - 175 * f).toInt()))
             }
@@ -462,7 +463,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         }
     }
 
-    // ------------------------------------------------------------------ divers
+    // ------------------------------------------------------------------ misc
 
     private fun drawMessage(c: Canvas, m: String) {
         val size = 15 * u
@@ -483,7 +484,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         hit(0f, 0f, w, h) { listener.onReviewDismiss() }
     }
 
-    // ------------------------------------------------------------------ tactile
+    // ------------------------------------------------------------------ touch
 
     private var downX = 0f
     private var downY = 0f

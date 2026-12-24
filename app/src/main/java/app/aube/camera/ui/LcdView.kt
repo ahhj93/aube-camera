@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
 
-/** Base des écrans affichés sur le « LCD » : unité proportionnelle à la hauteur et zones tactiles nommées au dessin. */
+/** Base of the screens shown on the "LCD": height-based unit, and touch areas declared while drawing. */
 abstract class LcdView(ctx: Context) : View(ctx) {
     private class Hit(val r: RectF, val action: () -> Unit)
 
@@ -27,7 +27,7 @@ abstract class LcdView(ctx: Context) : View(ctx) {
     protected fun hit(l: Float, t: Float, r: Float, b: Float, action: () -> Unit) { hits += Hit(RectF(l, t, r, b), action) }
     protected fun hit(r: RectF, action: () -> Unit) = hit(r.left, r.top, r.right, r.bottom, action)
 
-    /** Exécute l'action de la zone touchée la plus récente (donc au-dessus). */
+    /** Runs the action of the most recent touched area (hence the topmost one). */
     protected fun tap(x: Float, y: Float): Boolean {
         val t = hits.lastOrNull { it.r.contains(x, y) } ?: return false
         t.action()

@@ -1,10 +1,10 @@
 package app.aube.camera
 
-/** Conversions entre l'image affichée, l'orientation naturelle du téléphone et le capteur. Coordonnées 0..1. */
+/** Conversions between the displayed image, the phone's natural orientation and the sensor. Coordinates in 0..1. */
 object Geometry {
     class Pt(val x: Float, val y: Float)
 
-    /** Rotation horaire à appliquer à l'image du capteur pour qu'elle soit droite à l'écran. */
+    /** Clockwise rotation to apply to the sensor image so that it is upright on screen. */
     fun sensorToDisplay(sensorOrientation: Int, displayDegrees: Int, front: Boolean): Int =
         if (front) (sensorOrientation + displayDegrees) % 360
         else (sensorOrientation - displayDegrees + 360) % 360
@@ -29,13 +29,13 @@ object Geometry {
         return if (mirrored) Pt(1 - p.x, p.y) else p
     }
 
-    /** Orientation EXIF/JPEG à demander, selon la façon dont le téléphone est tenu (0, 90, 180, 270). */
+    /** EXIF/JPEG orientation to request, depending on how the phone is held (0, 90, 180, 270). */
     fun jpegOrientation(sensorOrientation: Int, deviceDegrees: Int, front: Boolean): Int =
         (sensorOrientation + (if (front) -deviceDegrees else deviceDegrees) + 360) % 360
 
     /**
-     * TextureView.getBitmap() ignore la transformation d'affichage : l'image sort dans l'orientation naturelle
-     * du téléphone. Renvoie le point naturel correspondant à un point de l'image affichée.
+     * TextureView.getBitmap() ignores the display transform: the image comes out in the phone's natural
+     * orientation. Returns the natural point matching a point of the displayed image.
      */
     fun displayToNatural(u: Float, v: Float, displayDegrees: Int): Pt = when (displayDegrees) {
         90 -> Pt(1 - v, u)
@@ -44,7 +44,7 @@ object Geometry {
         else -> Pt(u, v)
     }
 
-    /** Portion (gauche, haut, droite, bas) d'une zone [w]×[h] réellement visible dans un flux de ratio [ratio]. */
+    /** Part (left, top, right, bottom) of a [w]×[h] area actually visible in a stream of aspect ratio [ratio]. */
     fun centerCrop(w: Int, h: Int, ratio: Double): IntArray {
         val own = w.toDouble() / h
         return if (ratio > own) {

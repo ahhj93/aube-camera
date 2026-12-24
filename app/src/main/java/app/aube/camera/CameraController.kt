@@ -33,43 +33,43 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
-/** État de l'autofocus tel que montré par le collimateur. */
+/** Autofocus state as shown by the AF frame. */
 enum class AfUi { IDLE, SEARCHING, OK, FAIL, SERVO }
 
-/** Instantané des réglages, recalculé par l'interface et transmis au fil de la caméra. */
+/** Snapshot of the settings, computed by the UI and handed to the camera thread. */
 data class CamParams(
-    /** true : exposition automatique du téléphone ; false : [ns]/[iso] imposés. */
+    /** true: the phone's auto exposure; false: [ns]/[iso] are imposed. */
     val autoExposure: Boolean = true,
     val ns: Long = 10_000_000, val iso: Int = 100,
     val previewNs: Long = 10_000_000, val previewIso: Int = 100,
     val evSteps: Int = 0, val aeLock: Boolean = false,
     val wb: Wb = Wb.AUTO, val kelvin: Int = 5200, val style: Style = Style.STANDARD,
     val afOp: AfOp = AfOp.ONE_SHOT, val focusDiopters: Float = 0f,
-    /** Collimateur en coordonnées écran 0..1, ou null pour laisser choisir l'appareil. */
+    /** AF point in screen coordinates 0..1, or null to let the camera choose. */
     val afU: Float? = null, val afV: Float = 0.5f, val metering: Metering = Metering.EVALUATIVE,
     val flash: Flash = Flash.OFF, val zoom: Float = 1f, val loupe: Boolean = false, val faces: Boolean = false,
 )
 
-/** Mesures renvoyées avec l'aperçu. */
+/** Values reported along with the preview. */
 class FrameInfo(
     val ns: Long?, val iso: Int?, val aperture: Float?, val diopters: Float?,
-    /** Visages en coordonnées écran 0..1. */
+    /** Faces in screen coordinates 0..1. */
     val faces: List<RectF>,
 )
 
 class CameraController(private val ctx: Context, private val listener: Listener) {
-    /** Tous les appels arrivent sur le fil principal. */
+    /** Every callback runs on the main thread. */
     interface Listener {
         fun onSessionReady(caps: CameraCaps, preview: Size)
         fun onFrame(info: FrameInfo)
         fun onAf(state: AfUi)
         fun onExposureStart()
-        /** Une vue est terminée côté capteur ; [idle] indique qu'aucune autre n'est en cours. */
+        /** A shot is finished on the sensor side; [idle] tells that no other one is in progress. */
         fun onCaptureDone(idle: Boolean)
         fun onSaved(photo: SavedPhoto)
         fun onBuffer(free: Int)
         fun onCameraError(message: String)
-        /** La caméra ne répond plus : il faut la rouvrir. */
+        /** The camera no longer responds and must be reopened. */
         fun onCameraLost(message: String)
     }
 
@@ -80,7 +80,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     private val cam = Handler(thread.looper)
     private val io = Executors.newSingleThreadExecutor()
 
-    // Tout ce qui suit n'est touché que depuis le fil « camera ».
+    // Everything below is only touched from the "camera" thread.
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var previewSurface: Surface? = null
@@ -92,14 +92,14 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     private var displayDegrees = 90
     private var generation = 0
 
-    private var afActive = false       // mise au point demandée et maintenue
+    private var afActive = false       // focus requested and held
     private var afWaiting = false
     private var afTag = 0
     private var afDeadline = 0L
     private var shootWhenFocused = false
     private var burst = false
     private var releaseWhenDone = false
-    private var precapture = 0         // 0 repos, 1 déclenchée, 2 en cours
+    private var precapture = 0         // 0 idle, 1 triggered, 2 running
     private var precaptureDeadline = 0L
 
     private var inFlight = 0
@@ -114,13 +114,13 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     private var lastTransform: ColorSpaceTransform? = null
     private var faceRects: List<RectF> = emptyList()
 
-    /** Fournit l'orientation physique du téléphone (0, 90, 180, 270) au moment du déclenchement ; -1 si inconnue. */
+    /** Physical orientation of the phone (0, 90, 180, 270) when the shutter fires; -1 if unknown. */
     @Volatile var deviceDegrees = -1
     @Volatile var nextNumber: () -> Int = { 1 }
 
-    // ------------------------------------------------------------------ ouverture / fermeture
+    // ------------------------------------------------------------------ open / close
 
-    @SuppressLint("MissingPermission") // vérifiée par l'activité avant l'appel
+    @SuppressLint("MissingPermission") // checked by the activity before the call
     fun open(caps: CameraCaps, texture: SurfaceTexture, photo: Size, raw: Boolean, displayDegrees: Int, params: CamParams) = cam.post {
         closeNow()
         val gen = ++generation
@@ -150,21 +150,21 @@ class CameraController(private val ctx: Context, private val listener: Listener)
 
                 override fun onDisconnected(d: CameraDevice) {
                     d.close()
-                    if (gen == generation) lost("Caméra utilisée par une autre application")
+                    if (gen == generation) lost(ctx.getString(R.string.error_in_use))
                 }
 
                 override fun onError(d: CameraDevice, error: Int) {
                     d.close()
-                    if (gen == generation) lost("Err $error : caméra indisponible")
+                    if (gen == generation) lost(ctx.getString(R.string.error_device, error))
                 }
             }, cam)
         } catch (e: Exception) {
             Log.e(TAG, "openCamera", e)
-            lost("Impossible d'ouvrir la caméra")
+            lost(ctx.getString(R.string.error_open))
         }
     }
 
-    @Suppress("DEPRECATION") // la variante SessionConfiguration n'existe qu'à partir d'Android 9
+    @Suppress("DEPRECATION") // the SessionConfiguration overload only exists since Android 9
     private fun createSession(d: CameraDevice, surfaces: List<Surface>, preview: Size, gen: Int) {
         try {
             d.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
@@ -180,16 +180,16 @@ class CameraController(private val ctx: Context, private val listener: Listener)
                 }
 
                 override fun onConfigureFailed(s: CameraCaptureSession) {
-                    if (gen == generation) fail("Format non pris en charge par ce capteur")
+                    if (gen == generation) fail(ctx.getString(R.string.error_format))
                 }
             }, cam)
         } catch (e: Exception) {
             Log.e(TAG, "createCaptureSession", e)
-            fail("Impossible de démarrer l'aperçu")
+            fail(ctx.getString(R.string.error_preview))
         }
     }
 
-    /** Libère la caméra ; attend la fin pour que l'application suivante puisse l'ouvrir. */
+    /** Releases the camera, and waits for completion so that the next app can open it. */
     fun close() {
         val latch = CountDownLatch(1)
         cam.post { generation++; closeNow(); latch.countDown() }
@@ -199,11 +199,11 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     fun shutdown() {
         close()
         thread.quitSafely()
-        io.shutdown() // les enregistrements déjà en file se terminent
+        io.shutdown() // saves already queued will complete
     }
 
     private fun closeNow() {
-        // Une photo déjà exposée ne doit pas être perdue : on vide ce qui est prêt avant de fermer.
+        // A photo already exposed must not be lost: drain what is ready before closing.
         cam.removeCallbacks(watchdog)
         jpegReader?.let { runCatching { onJpeg(it) } }
         try { device?.close() } catch (e: Exception) { Log.w(TAG, "close", e) }
@@ -211,7 +211,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         jpegReader?.close(); jpegReader = null
         rawImages.values.forEach { it.close() }
         rawImages.clear(); rawResults.clear(); jpegShots.clear(); rawShots.clear()
-        // Un RAW en cours d'écriture utilise encore une image du lecteur : on ferme celui-ci après.
+        // A RAW being written still uses an image from the reader, so the reader is closed afterwards.
         rawReader?.let { r -> io.execute { r.close() } }; rawReader = null
         previewSurface?.release(); previewSurface = null
         inFlight = 0; afActive = false; afWaiting = false; shootWhenFocused = false; burst = false
@@ -219,40 +219,40 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     }
 
     private fun lost(message: String) {
-        Log.e(TAG, "caméra perdue : $message")
+        Log.e(TAG, "camera lost: $message")
         generation++
         closeNow()
         main.post { listener.onCameraLost(message) }
     }
 
-    /** Certains pilotes se figent sans prévenir : on rouvre la caméra plutôt que de laisser une image morte. */
+    /** Some drivers freeze silently: reopen the camera rather than leave a dead image. */
     private val watchdog = object : Runnable {
         override fun run() {
             if (session == null) return
             val now = SystemClock.elapsedRealtime()
-            val pose = if (params.autoExposure) 1000 else 2 * params.ns / 1_000_000
-            val photoStuck = (inFlight > 0 || jpegShots.isNotEmpty()) && now - lastShotAt > 10_000 + pose
-            if (photoStuck || now - lastPreviewAt > 7000 + pose) {
-                lost(if (photoStuck) "Err 70 : la photo n'est pas arrivée" else "Err 80 : aperçu interrompu")
+            val exposureMs = if (params.autoExposure) 1000 else 2 * params.ns / 1_000_000
+            val photoStuck = (inFlight > 0 || jpegShots.isNotEmpty()) && now - lastShotAt > 10_000 + exposureMs
+            if (photoStuck || now - lastPreviewAt > 7000 + exposureMs) {
+                lost(ctx.getString(if (photoStuck) R.string.error_photo_stuck else R.string.error_preview_stuck))
             } else cam.postDelayed(this, 2000)
         }
     }
 
     private fun fail(message: String) = main.post { listener.onCameraError(message) }
 
-    // ------------------------------------------------------------------ commandes
+    // ------------------------------------------------------------------ commands
 
     fun update(p: CamParams) = cam.post {
         if (p != params) { params = p; refresh() }
     }
 
-    /** Le téléphone a été retourné (paysage ↔ paysage inversé). */
+    /** The phone was flipped (landscape ↔ reverse landscape). */
     fun setDisplay(degrees: Int) = cam.post { displayDegrees = degrees; refresh() }
 
-    /** Mi-course : fait le point et le garde. */
+    /** Half-press: focuses and holds. */
     fun halfPress() = cam.post { focus() }
 
-    /** Pleine course : déclenche dès que le point est fait. */
+    /** Full press: fires as soon as focus is done. */
     fun fullPress(continuous: Boolean) = cam.post {
         if (session == null) return@post
         burst = continuous
@@ -264,7 +264,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         }
     }
 
-    /** Relâchement : arrête la rafale et rend la main à l'autofocus. */
+    /** Release: stops the burst and hands control back to autofocus. */
     fun release() = cam.post {
         burst = false
         if (inFlight > 0 || shootWhenFocused || precapture > 0) releaseWhenDone = true else unlockFocus()
@@ -279,7 +279,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             return
         }
         try {
-            // Annule un éventuel verrouillage précédent, puis relance une recherche étiquetée.
+            // Cancel any previous lock, then start a new tagged scan.
             afTag++
             afActive = true
             afWaiting = true
@@ -324,7 +324,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         val c = caps ?: return
         val flashPossible = params.autoExposure && c.flash && params.flash != Flash.OFF
         if (flashPossible && precapture == 0) {
-            // Pré-éclair : laisse l'exposition se caler avant la vraie vue.
+            // Pre-flash: lets exposure settle before the actual shot.
             try {
                 build(false)?.let {
                     it.set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CM.CONTROL_AE_PRECAPTURE_TRIGGER_START)
@@ -349,7 +349,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         b.set(CaptureRequest.JPEG_QUALITY, 96.toByte())
         val shot = Shot(nextNumber(), orientation)
         val hasRaw = rawReader != null
-        Log.i(TAG, "vue ${shot.number} : téléphone à $deviceDegrees°, JPEG à $orientation°")
+        Log.i(TAG, "shot ${shot.number}: device at $deviceDegrees°, JPEG at $orientation°")
         try {
             s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
                 override fun onCaptureStarted(s: CameraCaptureSession, r: CaptureRequest, timestamp: Long, frame: Long) {
@@ -368,11 +368,11 @@ class CameraController(private val ctx: Context, private val listener: Listener)
 
                 override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, failure: CaptureFailure) {
                     if (s !== session) return
-                    Log.w(TAG, "capture échouée : ${failure.reason}")
+                    Log.w(TAG, "capture failed: ${failure.reason}")
                     if (!failure.wasImageCaptured()) { jpegShots.remove(shot); rawShots.remove(shot) }
                     inFlight = max(0, inFlight - 1)
                     burst = false
-                    fail("La photo n'a pas pu être prise")
+                    fail(ctx.getString(R.string.error_capture))
                     sendBuffer()
                     afterCapture()
                 }
@@ -384,14 +384,14 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             sendBuffer()
         } catch (e: Exception) {
             Log.e(TAG, "captureStill", e)
-            fail("La photo n'a pas pu être prise")
+            fail(ctx.getString(R.string.error_capture))
             burst = false
             afterCapture()
         }
     }
 
     private fun afterCapture() {
-        // Deux vues d'avance suffisent à tenir la cadence. Tampon plein : save() relancera la rafale.
+        // Two shots ahead are enough to keep the pace. When the buffer is full, save() resumes the burst.
         while (burst && inFlight < 2 && freeBuffer() > 0) captureStill()
         if (inFlight == 0 && releaseWhenDone) unlockFocus()
         val idle = inFlight == 0 && !burst
@@ -405,7 +405,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
 
     private fun sendBuffer() { val f = max(0, freeBuffer()); main.post { listener.onBuffer(f) } }
 
-    // ------------------------------------------------------------------ réception des images
+    // ------------------------------------------------------------------ incoming images
 
     private fun onJpeg(reader: ImageReader) {
         val image = try { reader.acquireNextImage() } catch (e: IllegalStateException) { null } ?: return
@@ -421,7 +421,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         matchRaw()
     }
 
-    /** Un DNG a besoin de l'image ET des métadonnées, qui arrivent dans un ordre quelconque. */
+    /** A DNG needs both the image AND its metadata, which arrive in any order. */
     private fun matchRaw() {
         val chars = caps?.chars ?: return
         for (ts in rawImages.keys.sorted()) {
@@ -445,8 +445,8 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         pendingSaves++
         io.execute {
             val photo = try { block() } catch (e: Exception) {
-                Log.e(TAG, "enregistrement $number", e)
-                fail("Enregistrement impossible : mémoire pleine ou protégée")
+                Log.e(TAG, "saving $number", e)
+                fail(ctx.getString(R.string.error_save))
                 null
             }
             if (photo != null) main.post { listener.onSaved(photo) }
@@ -460,7 +460,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
 
     private fun exifOrientation(degrees: Int) = when (degrees) { 90 -> 6; 180 -> 3; 270 -> 8; else -> 1 }
 
-    // ------------------------------------------------------------------ requêtes
+    // ------------------------------------------------------------------ requests
 
     private fun refresh() {
         try {
@@ -481,7 +481,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         val crop = cropRegion(c, if (still || !p.loupe) p.zoom else p.zoom * LOUPE)
         b.set(CaptureRequest.SCALER_CROP_REGION, crop)
 
-        // Exposition
+        // Exposure
         if (p.autoExposure || !c.manualSensor) {
             val wanted = when (if (c.flash) p.flash else Flash.OFF) {
                 Flash.OFF -> CM.CONTROL_AE_MODE_ON
@@ -508,7 +508,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             if (still && c.flash && p.flash == Flash.ON) b.set(CaptureRequest.FLASH_MODE, CM.FLASH_MODE_SINGLE)
         }
 
-        // Balance des blancs
+        // White balance
         val gains = if (p.wb == Wb.KELVIN && c.kelvin) c.wbGains(p.kelvin) else null
         val transform = lastTransform
         if (gains != null && transform != null) {
@@ -522,7 +522,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             b.set(CaptureRequest.CONTROL_AWB_MODE, if (mode in c.awbModes) mode else CM.CONTROL_AWB_MODE_AUTO)
         }
 
-        // Style d'image
+        // Picture style
         if (p.style == Style.MONO && c.mono) b.set(CaptureRequest.CONTROL_EFFECT_MODE, CM.CONTROL_EFFECT_MODE_MONO)
         else if (c.tonePoints >= 16 && (p.style == Style.LANDSCAPE || p.style == Style.NEUTRAL)) {
             val curve = ColorMath.toneCurve(if (p.style == Style.LANDSCAPE) 0.6 else -0.35, c.tonePoints)
@@ -530,7 +530,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             b.set(CaptureRequest.TONEMAP_CURVE, TonemapCurve(curve, curve, curve))
         }
 
-        // Mise au point
+        // Focus
         when {
             p.afOp == AfOp.MF && c.manualFocus -> {
                 b.set(CaptureRequest.CONTROL_AF_MODE, CM.CONTROL_AF_MODE_OFF)
@@ -564,7 +564,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         return Rect(x, y, x + w, y + h)
     }
 
-    /** Portion du capteur visible dans l'aperçu, une fois le ratio du flux appliqué. */
+    /** Part of the sensor visible in the preview, once the stream aspect ratio is applied. */
     private fun visible(crop: Rect): Rect {
         val r = Geometry.centerCrop(crop.width(), crop.height(), streamRatio)
         return Rect(crop.left + r[0], crop.top + r[1], crop.left + r[2], crop.top + r[3])
@@ -582,7 +582,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         return MeteringRectangle(r, MeteringRectangle.METERING_WEIGHT_MAX)
     }
 
-    // ------------------------------------------------------------------ résultats de l'aperçu
+    // ------------------------------------------------------------------ preview results
 
     private val previewCallback = object : CameraCaptureSession.CaptureCallback() {
         override fun onCaptureCompleted(s: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
@@ -594,7 +594,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             if (request[CaptureRequest.CONTROL_AWB_MODE] != CM.CONTROL_AWB_MODE_OFF) {
                 val first = lastTransform == null
                 lastTransform = result[CaptureResult.COLOR_CORRECTION_TRANSFORM] ?: lastTransform
-                // La balance en kelvins attendait cette matrice de couleur pour s'appliquer.
+                // Kelvin white balance was waiting for this color matrix to be applied.
                 if (first && lastTransform != null && params.wb == Wb.KELVIN) refresh()
             }
             if (now - lastFrameSent < 90) return

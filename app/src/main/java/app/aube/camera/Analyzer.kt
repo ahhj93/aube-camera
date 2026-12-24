@@ -4,13 +4,13 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.pow
 
-/** Mesure la lumière, l'histogramme et les contours nets de l'aperçu. Hors du fil d'interface. */
+/** Measures light, histogram and sharp edges of the preview. Runs off the UI thread. */
 class Analyzer {
     class Result(
         val linear: Double,
-        /** 4 × 64 classes : luminance, rouge, vert, bleu. */
+        /** 4 × 64 bins: luminance, red, green, blue. */
         val hist: Array<IntArray>,
-        /** Image ARGB des contours nets, dans l'orientation de l'écran, ou null. */
+        /** ARGB image of the sharp edges, in screen orientation, or null. */
         val peaking: IntArray?,
         val width: Int,
         val height: Int,
@@ -22,8 +22,8 @@ class Analyzer {
     }
 
     /**
-     * [px] est une image [nw]×[nh] dans l'orientation naturelle du téléphone, affichée après rotation de
-     * [displayDegrees]. ([mu], [mv]) est le point de mesure en coordonnées écran.
+     * [px] is an [nw]×[nh] image in the phone's natural orientation, displayed after a rotation of
+     * [displayDegrees]. ([mu], [mv]) is the metering point in screen coordinates.
      */
     fun run(px: IntArray, nw: Int, nh: Int, displayDegrees: Int, metering: Metering, mu: Float, mv: Float, peaking: Boolean): Result {
         val swap = displayDegrees % 180 != 0
@@ -59,7 +59,7 @@ class Analyzer {
     }
 
     private fun weight(m: Metering, u: Float, v: Float, mu: Float, mv: Float): Double = when (m) {
-        // Évaluative : toute l'image, avec un avantage au collimateur actif.
+        // Evaluative: the whole image, with more weight on the active AF point.
         Metering.EVALUATIVE -> 1.0 + 2.0 * exp(-(sq(u - mu) + sq(v - mv)) / 0.06)
         Metering.SPOT -> if (sq(u - mu) + sq((v - mv) * 0.75f) < 0.0036) 1.0 else 0.0
         Metering.CENTER -> exp(-(sq(u - 0.5f) + sq(v - 0.5f)) / 0.07) + 0.05

@@ -20,7 +20,7 @@ object C {
     val GLASS = Color.argb(120, 0, 0, 0)
 }
 
-/** Petits raccourcis de dessin ; une instance par vue, uniquement sur le fil d'interface. */
+/** Small drawing helpers; one instance per view, UI thread only. */
 class Gfx {
     val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -30,7 +30,7 @@ class Gfx {
     private val tmp = RectF()
     private val path = Path()
 
-    /** [cy] est le centre vertical du texte. [maxW] > 0 resserre le texte s'il déborde. */
+    /** [cy] is the vertical center of the text. [maxW] > 0 condenses text that would overflow. */
     fun text(
         c: Canvas, s: String, x: Float, cy: Float, size: Float, color: Int = C.WHITE,
         align: Paint.Align = Paint.Align.CENTER, bold: Boolean = false, maxW: Float = 0f, shadow: Boolean = false,
@@ -77,7 +77,7 @@ class Gfx {
         c.drawLine(x1, y1, x2, y2, stroke)
     }
 
-    /** Triangle pointant vers [dir] : 0 droite, 90 bas, 180 gauche, 270 haut. */
+    /** Triangle pointing towards [dir]: 0 right, 90 down, 180 left, 270 up. */
     fun triangle(c: Canvas, cx: Float, cy: Float, s: Float, dir: Float, color: Int) {
         path.rewind()
         path.moveTo(cx + s * 0.6f, cy)

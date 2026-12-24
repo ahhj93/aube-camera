@@ -11,15 +11,15 @@ android {
         applicationId = "app.aube.camera"
         minSdk = 24 // Android 7.0
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Clé de débogage locale : suffisante pour installer l'APK à la main, pas pour le Play Store.
+            // Local debug key: good enough to sideload the APK, not for the Play Store.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
@@ -33,6 +33,6 @@ android {
 }
 
 dependencies {
-    // Aucune dépendance à l'exécution : uniquement le framework Android.
+    // No runtime dependency: the Android framework only.
     testImplementation("junit:junit:4.13.2")
 }

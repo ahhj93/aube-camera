@@ -13,7 +13,7 @@ enum class Ic {
     CAMERA, WRENCH, SHARE, STYLE_S, STYLE_L, STYLE_N, STYLE_M,
 }
 
-/** Pictogrammes vectoriels dessinés sur une grille de 24 unités. */
+/** Vector icons drawn on a 24-unit grid. */
 object Icons {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 1.7f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
@@ -135,7 +135,7 @@ object Icons {
                 c.drawCircle(6f, 12f, 2.8f, solid); c.drawCircle(17.5f, 5.5f, 2.8f, solid); c.drawCircle(17.5f, 18.5f, 2.8f, solid)
             }
             Ic.STYLE_S -> style(c, "S")
-            Ic.STYLE_L -> style(c, "P")
+            Ic.STYLE_L -> style(c, "L")
             Ic.STYLE_N -> style(c, "N")
             Ic.STYLE_M -> style(c, "M")
         }
@@ -170,7 +170,7 @@ object Icons {
         c.drawPath(p, solid)
     }
 
-    /** Style d'image : trois cercles superposés et l'initiale du style. */
+    /** Picture style: three overlapping circles and the initial of the style. */
     private fun style(c: Canvas, s: String) {
         c.drawCircle(6.5f, 9f, 3.6f, line); c.drawCircle(11.5f, 9f, 3.6f, line); c.drawCircle(9f, 13.5f, 3.6f, line)
         text(c, s, 19f, 14.5f, 11f)

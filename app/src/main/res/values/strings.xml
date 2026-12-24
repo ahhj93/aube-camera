@@ -1,4 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aube</string>
+    <string name="app_name" translatable="false">Aube</string>
+
+    <!-- Shooting modes -->
+    <string name="mode_auto">Scene Intelligent Auto</string>
+    <string name="mode_auto_help">The camera picks every setting.\nJust frame and shoot.</string>
+    <string name="mode_fv">Flexible-priority AE</string>
+    <string name="mode_fv_help">Leave shutter speed and ISO on AUTO,\nor set either one, or both.</string>
+    <string name="mode_p">Program AE</string>
+    <string name="mode_p_help">Automatic exposure. ISO, compensation,\nwhite balance and AF stay adjustable.</string>
+    <string name="mode_tv">Shutter-priority AE</string>
+    <string name="mode_tv_help">You set the shutter speed,\nthe camera adjusts the ISO.</string>
+    <string name="mode_m">Manual exposure</string>
+    <string name="mode_m_help">You set shutter speed and ISO. The scale\nshows the offset from metered exposure.</string>
+    <string name="mode_unavailable_help">This sensor has no manual shutter speed or ISO control.</string>
+    <string name="mode_hint">Tap a mode or turn a dial</string>
+
+    <!-- Settings -->
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="off_short">Off</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="shooting_mode">Shooting mode</string>
+    <string name="af_area">AF area</string>
+    <string name="af_area_face">Face + tracking</string>
+    <string name="af_area_point">1-point AF</string>
+    <string name="af_area_whole">Whole area AF</string>
+    <string name="af_operation">AF operation</string>
+    <string name="af_one_shot">One-Shot AF</string>
+    <string name="af_servo">Servo AF</string>
+    <string name="manual_focus">Manual focus</string>
+    <string name="drive_mode">Drive mode</string>
+    <string name="drive_single">Single shooting</string>
+    <string name="drive_burst">Continuous shooting</string>
+    <string name="drive_timer">Self-timer: %1$d s</string>
+    <string name="metering_mode">Metering mode</string>
+    <string name="metering_evaluative">Evaluative metering</string>
+    <string name="metering_spot">Spot metering</string>
+    <string name="metering_center">Center-weighted metering</string>
+    <string name="image_quality">Image quality</string>
+    <string name="image_quality_value">%1$s — %2$.1f M (%3$d×%4$d)</string>
+    <string name="image_quality_unavailable">%1$s — unavailable</string>
+    <string name="aspect_ratio">Aspect ratio</string>
+    <string name="white_balance">White balance</string>
+    <string name="wb_auto">Auto</string>
+    <string name="wb_daylight">Daylight, approx. 5200 K</string>
+    <string name="wb_shade">Shade, approx. 7000 K</string>
+    <string name="wb_cloudy">Cloudy, approx. 6000 K</string>
+    <string name="wb_tungsten">Tungsten light, approx. 3200 K</string>
+    <string name="wb_fluorescent">White fluorescent light, approx. 4000 K</string>
+    <string name="color_temperature">Color temperature</string>
+    <string name="color_temperature_value">Color temperature: %1$d K</string>
+    <string name="picture_style">Picture Style</string>
+    <string name="style_standard">Standard</string>
+    <string name="style_landscape">Landscape (high contrast)</string>
+    <string name="style_neutral">Neutral (soft)</string>
+    <string name="style_mono">Monochrome</string>
+    <string name="flash">Flash</string>
+    <string name="flash_off">Flash off</string>
+    <string name="flash_auto">Auto flash</string>
+    <string name="flash_on">Flash always on</string>
+    <string name="lens">Lens</string>
+    <string name="lens_front">Front</string>
+    <string name="lens_rear">Rear</string>
+    <string name="lens_front_camera">Front camera</string>
+    <string name="lens_rear_value">Rear %1$s %2$s</string>
+    <string name="touch_shutter">Touch shutter</string>
+    <string name="touch_shutter_on">Touch shutter: on</string>
+    <string name="touch_shutter_off">Touch shutter: off</string>
+    <string name="exposure_compensation">Exposure compensation</string>
+    <string name="ev_value">%1$s EV</string>
+    <string name="iso_speed">ISO speed</string>
+    <string name="image_review">Image review</string>
+    <string name="seconds">%1$d s</string>
+    <string name="grid">Grid display</string>
+    <string name="grid_diagonal">3×3 + diagonals</string>
+    <string name="histogram">Histogram</string>
+    <string name="brightness">Brightness</string>
+    <string name="rgb">RGB</string>
+    <string name="mf_peaking">MF peaking (sharp edges)</string>
+    <string name="electronic_level">Electronic level</string>
+    <string name="beep">Beep</string>
+    <string name="dial_vibration">Dial vibration</string>
+    <string name="reset_settings">Reset settings</string>
+    <string name="reset_settings_confirm">Restore all settings to their defaults?</string>
+
+    <!-- Menu tabs -->
+    <string name="tab_shoot">SHOOT</string>
+    <string name="tab_af">AF</string>
+    <string name="tab_playback">PLAYBACK</string>
+    <string name="tab_setup">SET UP</string>
+    <string name="play_images">Play images</string>
+    <string name="info_camera2_level">Camera2 level</string>
+    <string name="info_manual_exposure">Manual shutter speed and ISO</string>
+    <string name="info_raw">RAW (DNG)</string>
+    <string name="info_shutter_range">Shutter speed range</string>
+    <string name="info_iso_range">ISO range</string>
+    <string name="select">Select</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Why a setting is unavailable -->
+    <string name="blocked_auto_mode">Set automatically in A+ mode</string>
+    <string name="blocked_af_area">This lens cannot select an AF point</string>
+    <string name="blocked_fixed_focus">Fixed-focus lens</string>
+    <string name="blocked_no_flash">This lens has no flash</string>
+    <string name="blocked_single_lens">Only one lens available</string>
+    <string name="blocked_manual_focus">Manual focus unavailable</string>
+    <string name="unsupported">Not supported by this sensor</string>
+    <string name="unsupported_option">%1$s: not supported by this sensor</string>
+    <string name="refuse_auto">A+ mode: turn the mode dial to adjust exposure</string>
+    <string name="refuse_speed">This sensor cannot set the shutter speed</string>
+    <string name="refuse_speed_mode">Shutter speed can be set in Tv, M and Fv modes</string>
+    <string name="refuse_iso">This sensor cannot set the ISO speed</string>
+    <string name="refuse_ev">No compensation when shutter speed and ISO are both set</string>
+    <string name="refuse_mode">%1$s mode unavailable: no manual sensor control</string>
+    <string name="refuse_ae_lock_auto">AE lock is unavailable in A+ mode</string>
+    <string name="refuse_ae_lock">AE lock is not supported by this sensor</string>
+
+    <!-- Camera messages -->
+    <string name="ask_permission">Allow camera and storage access: tap the screen</string>
+    <string name="no_camera">No camera found</string>
+    <string name="error_in_use">Camera in use by another app</string>
+    <string name="error_device">Err %1$d: camera unavailable</string>
+    <string name="error_open">Could not open the camera</string>
+    <string name="error_format">Format not supported by this sensor</string>
+    <string name="error_preview">Could not start the live view</string>
+    <string name="error_photo_stuck">Err 70: the photo never arrived</string>
+    <string name="error_preview_stuck">Err 80: live view interrupted</string>
+    <string name="error_capture">The photo could not be taken</string>
+    <string name="error_save">Could not save: storage full or read-only</string>
+    <string name="reconnecting">%1$s — reconnecting…</string>
+    <string name="tap_to_retry">%1$s — tap the screen to retry</string>
+
+    <!-- Playback -->
+    <string name="no_image">No images</string>
+    <string name="share">Share %1$s</string>
+    <string name="erase">Erase</string>
+    <string name="erase_confirm">Erase this image?</string>
+    <string name="erase_confirm_raw">Erase this image (RAW+JPEG)?</string>
+    <string name="erase_protected">Android protects this image: delete it from the gallery</string>
+    <string name="file_size">%1$.1f MB</string>
 </resources>

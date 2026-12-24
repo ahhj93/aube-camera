@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Android 7 à 9 : écriture directe dans DCIM. Inutile à partir d'Android 10. -->
+    <!-- Android 7 to 9: direct write access to DCIM. Not needed since Android 10. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
