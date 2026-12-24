@@ -448,33 +448,40 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.line(c, cx + k * 0.1f, cy + k * 0.45f, cx + k * 0.7f, cy + k * 0.45f, Color.BLACK, 1.1f * u)
     }
 
+    /** Scrolling values in a rounded block, just above the exposure blocks. */
     private fun drawRuler(c: Canvas) {
-        val bottom = h - barH
-        val top = bottom - 46 * u
+        val bottom = h - barH - 2 * u
+        val top = bottom - 44 * u
         val cy = (top + bottom) / 2
-        g.box(c, 0f, top, w, bottom, Color.argb(200, 12, 12, 14))
-        g.line(c, 0f, top, w, top, C.LINE, 1 * u)
+        val left = 4 * u; val right = w - 4 * u
+        val arrow = 30 * u
+        g.box(c, left, top, right, bottom, Color.argb(175, 0, 0, 0), 5 * u)
+
+        // Values scroll between the arrows, never underneath.
+        c.save()
+        c.clipRect(left + arrow, top, right - arrow, bottom)
         val gap = rulerGap()
         for (i in s.ruler.indices) {
             val x = w / 2 + (i - s.rulerIndex) * gap - rulerDrag
             if (x < -40 * u || x > w + 40 * u) continue
             val on = i == s.rulerIndex
             if (s.rulerTight) {
-                g.line(c, x, bottom - 6 * u, x, bottom - (if (s.ruler[i].isEmpty()) 12 else 17) * u, if (on) C.ORANGE else C.GREY, 1.4f * u)
-                if (s.ruler[i].isNotEmpty()) g.text(c, s.ruler[i], x, top + 15 * u, 13 * u, C.WHITE)
+                g.line(c, x, bottom - 7 * u, x, bottom - (if (s.ruler[i].isEmpty()) 13 else 18) * u, if (on) C.ORANGE else C.GREY, 1.4f * u)
+                if (s.ruler[i].isNotEmpty()) g.text(c, s.ruler[i], x, top + 14 * u, 13 * u, C.WHITE)
             } else {
                 g.text(c, s.ruler[i], x, cy, (if (on) 21 else 16) * u, if (on) C.ORANGE else C.WHITE, bold = on, maxW = gap - 6 * u)
             }
         }
-        if (s.rulerTight) g.triangle(c, w / 2, bottom - 3 * u, 7 * u, 270f, C.ORANGE)
+        c.restore()
+        if (s.rulerTight) g.triangle(c, w / 2, bottom - 4 * u, 7 * u, 270f, C.ORANGE)
         else {
             r.set(w / 2 - gap / 2, top + 5 * u, w / 2 + gap / 2, bottom - 5 * u)
             g.frame(c, r, C.ORANGE, 1.8f * u, 4 * u)
         }
-        g.box(c, 0f, top, 34 * u, bottom, Color.argb(210, 12, 12, 14))
-        g.box(c, w - 34 * u, top, w, bottom, Color.argb(210, 12, 12, 14))
-        g.triangle(c, 17 * u, cy, 11 * u, 180f, C.ORANGE)
-        g.triangle(c, w - 17 * u, cy, 11 * u, 0f, C.ORANGE)
+        r.set(left, top, right, bottom)
+        g.frame(c, r, Color.argb(150, 200, 200, 205), 1.1f * u, 5 * u)
+        g.triangle(c, left + arrow / 2, cy, 11 * u, 180f, C.ORANGE)
+        g.triangle(c, right - arrow / 2, cy, 11 * u, 0f, C.ORANGE)
         hit(0f, top, w * 0.42f, bottom) { listener.onRuler(-1) }
         hit(w * 0.58f, top, w, bottom) { listener.onRuler(1) }
         hit(w * 0.42f, top, w * 0.58f, bottom) { s.selected?.let { listener.onSelectParam(it) } }
