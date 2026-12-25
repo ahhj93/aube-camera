@@ -1,0 +1,35 @@
+# Camera support
+
+Aube uses Android Camera2 and checks the camera's advertised capabilities at runtime. A feature can be available on
+one phone and unavailable on another, even when both run the same Android version.
+
+## What can vary
+
+| Feature | What the camera must provide |
+|---|---|
+| Manual shutter speed and ISO | Manual sensor controls and usable exposure metadata. |
+| RAW+JPEG (DNG) | A RAW sensor output stream. |
+| Kelvin white balance | Manual white-balance processing and sensor calibration data. |
+| Face + tracking AF | Face-detection results from the camera. |
+| Autofocus and flash options | The corresponding AF or flash modes. |
+| Front-camera switching | More than one camera exposed by the device. |
+
+Unsupported settings are shown as unavailable in the Q screen and menus. A+ mode remains available even when manual
+exposure is not supported.
+
+## Known limitations
+
+- Some Android 7 devices report a **LEGACY** camera. These often have no manual exposure controls and may return no
+  exposure metadata.
+- Camera drivers differ in how they implement Camera2. A camera may advertise a feature that does not work reliably.
+- There is no Av mode because Aube does not control aperture.
+- RAW, Kelvin white balance, flash, face detection, and saving behavior on Android 10 and later have not yet been
+  verified on physical devices.
+
+## Testing status
+
+The project has been tested with Android 7 and Android 9 emulator configurations. Device behavior can still differ
+from an emulator, especially for manual controls and RAW capture.
+
+When reporting a problem, include the phone model, Android version, and the capabilities shown in **Menu → Set up →
+page 2**. Reports are welcome in the [GitHub issue tracker](https://github.com/ahhj93/aube-camera/issues).

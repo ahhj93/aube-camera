@@ -9,6 +9,8 @@
 **Aube** is an independent Android camera app inspired by the layout of modern EOS mirrorless cameras. It uses
 Camera2 and Kotlin, has no runtime dependencies, and is available in English and French.
 
+[Read the user and developer documentation](https://ahhj93.github.io/aube-camera/).
+
 ![Preview: M mode, shutter speed ruler in Tv mode, manual focus with peaking, menu](docs/preview.png)
 
 *Emulator screenshots: the colored shapes are the simulated camera's test scene.*
