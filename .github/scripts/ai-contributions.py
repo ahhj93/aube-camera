@@ -9,7 +9,7 @@ import subprocess
 
 
 AI_MARKERS = re.compile(
-    r"\b(codex|copilot|claude|anthropic|antigravity|gemini|chatgpt|openai|gpt|cursor|windsurf|devin|aider)\b",
+    r"\b(codex|copilot|claude|anthropic|antigravity|gemini|chatgpt|openai|gpt|mistral|cursor|windsurf|devin|aider)\b",
     re.IGNORECASE,
 )
 COAUTHOR = re.compile(r"(?im)^Co-authored-by:\s*(.*?)\s*<([^>]+)>\s*$")
