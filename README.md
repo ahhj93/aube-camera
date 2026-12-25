@@ -150,10 +150,11 @@ those commits. They describe the recorded commits and do not estimate how much o
 <!-- AI-CONTRIBUTIONS:START -->
 | AI co-author | Commits | Lines added | Lines removed |
 |---|---:|---:|---:|
-| Claude Opus 5.6 | 15 | 6,567 | 471 |
+| Claude Opus 5.6 | 14 | 6,565 | 471 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
 | Gemini Helium | 2 | 27 | 7 |
-| GPT-6 Luna | 7 | 959 | 52 |
+| GPT-6 Luna | 8 | 960 | 53 |
+| mistral-5-0-nano | 1 | 37 | 1 |
 <!-- AI-CONTRIBUTIONS:END -->
 
 GitHub Actions refreshes the table after each push to `main`. Run `python .github/scripts/ai-contributions.py`
