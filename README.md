@@ -148,10 +148,10 @@ those commits. They describe the recorded commits and do not estimate how much o
 <!-- AI-CONTRIBUTIONS:START -->
 | AI co-author | Commits | Lines added | Lines removed |
 |---|---:|---:|---:|
-| Antigravity | 1 | 24 | 7 |
 | Claude Opus 5.6 | 15 | 6,567 | 471 |
 | Codex | 3 | 193 | 11 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
+| Gemini Helium | 1 | 24 | 7 |
 <!-- AI-CONTRIBUTIONS:END -->
 
 GitHub Actions refreshes the table after each push to `main`. Run `python .github/scripts/ai-contributions.py`
