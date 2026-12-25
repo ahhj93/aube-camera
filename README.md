@@ -153,8 +153,7 @@ those commits. They describe the recorded commits and do not estimate how much o
 | Claude Opus 5.6 | 15 | 6,567 | 471 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
 | Gemini Helium | 2 | 27 | 7 |
-| GPT-6 | 4 | 766 | 41 |
-| GPT-6 Luna | 3 | 193 | 11 |
+| GPT-6 Luna | 7 | 959 | 52 |
 <!-- AI-CONTRIBUTIONS:END -->
 
 GitHub Actions refreshes the table after each push to `main`. Run `python .github/scripts/ai-contributions.py`
