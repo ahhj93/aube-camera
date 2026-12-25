@@ -6,75 +6,115 @@
 [![Release](https://img.shields.io/github/v/release/ahhj93/aube-camera)](https://github.com/ahhj93/aube-camera/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An Android camera app whose interface borrows the look and feel of recent EOS mirrorless cameras: screen on the
-left, grip with shutter button, dials and buttons on the right, Q screen, color-tabbed menus.
-Kotlin + Camera2, with no runtime dependencies. Android 7.0 (API 24) and up. Available in English and French.
-
-Independent project, not affiliated with Canon. EOS is a trademark of Canon.
+**Aube** is an independent Android camera app inspired by the layout of modern EOS mirrorless cameras. It uses
+Camera2 and Kotlin, has no runtime dependencies, and is available in English and French.
 
 ![Preview: M mode, shutter speed ruler in Tv mode, manual focus with peaking, menu](docs/preview.png)
 
 *Emulator screenshots: the colored shapes are the simulated camera's test scene.*
 
+> [!NOTE]
+> Aube is not affiliated with Canon. EOS is a trademark of Canon.
+
+## Highlights
+
+- EOS-inspired landscape interface with a live-view screen, right-hand grip, dials and physical-style controls
+- A+, P, Tv, Fv and M shooting modes with exposure compensation and AE lock
+- One-Shot/Servo AF, manual focus, manual focus peaking, and 1-point, whole-area or face + tracking AF
+- JPEG image sizes, optional RAW+JPEG (DNG), aspect-ratio selection and in-camera Picture Styles
+- Evaluative, center-weighted or spot metering, flash controls and multiple white-balance presets
+- Continuous burst, 2-second/10-second self-timer, and single-shot drive
+- Grid, brightness or RGB histogram, electronic level, zoom and image review
+- Built-in playback, image information, share and erase
+- Rear/front camera switching when the device provides more than one camera
+
 ## Features
 
-- **Shooting modes:** `A+`, `P`, `Tv`, `Fv`, and `M`, with exposure compensation and AE lock
-- **Focus:** One-Shot AF, Servo AF, manual focus with peaking, plus 1-point, whole area, and face + tracking AF
-- **Image & color:** JPEG (`L`, `M`, `S`), RAW+JPEG (DNG), `4:3` / `3:2` / `16:9` / `1:1` aspect ratios, Picture Styles, and white balance presets or Kelvin
-- **Drive & metering:** single, continuous burst, 2 s / 10 s self-timer, evaluative / center-weighted / spot metering, and flash
-- **Viewfinder & playback:** grid, brightness/RGB histogram, electronic level, pinch zoom, and built-in playback with share and erase
-- **Lenses & languages:** switch between available cameras; interface in English and French
+| Area | Details |
+|---|---|
+| Exposure | A+, P, Tv, Fv, M; exposure compensation; AE lock |
+| Focus | One-Shot AF, Servo AF, manual focus; MF peaking |
+| AF area | 1-point, whole area, face + tracking |
+| Image quality | JPEG L/M/S; RAW+JPEG (DNG); 4:3, 3:2, 16:9, 1:1 |
+| Color | AWB and preset modes; Kelvin WB; Standard, Landscape, Neutral and Monochrome styles |
+| Drive | Single, continuous burst, 2 s timer, 10 s timer |
+| Metering | Evaluative, center-weighted, spot |
+| Display | Grid, histogram, electronic level, four live-view layouts |
+| Playback | Thumbnail/large preview, EXIF summary, share and erase |
+| Languages | English and French |
 
-## Install
+## Requirements
 
-Download the latest APK from the [Releases](https://github.com/ahhj93/aube-camera/releases) page, open it on the phone
-and allow installs from unknown sources. Grant camera access (and storage access on Android 7–9) when prompted.
-Photos are saved to `DCIM/Aube`.
+| Requirement | Supported |
+|---|---|
+| Android | 7.0 (API 24) or newer |
+| Camera | Any camera device; a rear camera is required |
+| Orientation | Landscape, including a right-hand grip and controls |
+| Permissions | Camera; storage read/write on Android 7–9 |
 
-## Build
+Camera capabilities vary by device and are detected at runtime. Unsupported options are shown as unavailable.
+There is no fixed-aperture `Av` mode. Manual shutter speed, manual ISO, Kelvin WB and RAW require a compatible
+sensor and remain unavailable on devices that do not expose those controls.
 
-Requires JDK 17 or later and the Android SDK (platform 35). Open the folder in Android Studio, or run:
+## Installation
 
-```bash
-./gradlew :app:assembleRelease
-```
+1. Download `Aube-<version>.apk` from the [latest release](https://github.com/ahhj93/aube-camera/releases/latest).
+2. Open the APK on the phone and allow installation from unknown sources if Android asks.
+3. Grant camera access. On Android 7–9, also grant storage access.
+4. Use the in-app help and menu screens to inspect device capabilities.
 
-The APK is written to `app/build/outputs/apk/release/`. It is signed with the machine's debug key, so a version
-built elsewhere must be uninstalled first. For debug, test and lint commands, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Photos and RAW files are saved as `IMG_0001.JPG` and `IMG_0001.DNG` in `DCIM/Aube`.
 
 ## Controls
 
-| Gesture | Effect |
+| Gesture or control | Action |
 |---|---|
-| Press the shutter button | Focus (half-press) |
-| Release the shutter button | Take the photo. Slide the finger off the button to cancel |
-| Hold the shutter button in continuous mode | Burst until released |
-| Volume keys / camera button | Shutter button |
-| `AF-ON` | Focus (or return to live view from another screen) |
-| `MODE` | Open or close the shooting mode screen |
-| `Q / SET` | Open the Q screen (in live view) or confirm (in menus) |
-| `MENU` / `PLAY` | Open the menus or playback |
-| Main dial | Shutter speed (Tv, M, Fv) or exposure compensation (P) |
-| Rear dial | ISO (M) or exposure compensation (Tv, Fv, P); tap its edges for up/down/left/right |
+| Press the shutter | Focus (half-press) |
+| Release the shutter | Take the photo; slide away to cancel |
+| Hold the shutter in burst mode | Take images until release |
+| Volume keys or camera button | Shutter |
+| `AF-ON` | Focus, or return to live view |
+| `MODE` | Open or close shooting modes |
+| `Q / SET` | Open the Q screen or confirm a menu item |
+| `MENU / PLAY` | Open the menus or playback |
+| Main dial | Shutter speed in Tv/M/Fv, or exposure compensation in P |
+| Rear dial | ISO in M, or exposure compensation in Tv/Fv/P |
+| Rear dial edges | Move up, down, left or right |
 | Tap the image | Move the AF point and focus |
-| Tap a value at the bottom | Open its ruler |
+| Tap a live-view value | Open its ruler or option menu |
 | Pinch | Zoom |
-| ✱ | AE lock |
-| `INFO` | Cycle the display: full, + histogram and level, minimal, image only |
-| Trash button, in live view | Re-center the AF point |
+| `*` | AE lock |
+| `INFO` | Full, histogram + level, minimal or image-only view |
+| Trash | Re-center the AF point in live view |
 
-## Depending on the phone
+## Development
 
-Tv, M and Fv modes, manual focus, Kelvin white balance and RAW need a sensor that supports them
-(see Menu → Set up → page 2). They are grayed out otherwise; A+ and P always work.
-A phone's aperture is fixed, so there is no Av mode.
+Requirements:
 
-## Testing status
+- JDK 17 or later
+- Android SDK Platform 35
+- `ANDROID_HOME` pointing to the Android SDK
 
-Tested on emulators only so far (Android 7 and 9). Not verified yet: RAW, Kelvin white balance, flash, face
-detection, and saving on Android 10 and later. Reports from real phones are welcome.
+Open the repository in Android Studio or build from the command line:
 
-## Code
+```bash
+./gradlew :app:assembleDebug
+```
+
+Build and verification commands:
+
+```bash
+./gradlew :app:assembleDebug :app:assembleRelease
+./gradlew :app:testDebugUnitTest
+./gradlew :app:lintDebug
+```
+
+The release build is written to `app/build/outputs/apk/release/app-release.apk`. Local release builds use the Android
+debug keystore and will need to replace an existing installation signed with another key.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit and pull-request workflow.
+
+## Architecture
 
 | File | Role |
 |---|---|
@@ -88,10 +128,18 @@ detection, and saving on Android 10 and later. Reports from real phones are welc
 | `PhotoStore.kt` | Saving to `DCIM/Aube` and reading back |
 | `ui/` | Screens drawn on a Canvas |
 
+## Testing status
+
+The project has been tested on Android 7 and Android 9 emulator configurations. RAW capture, Kelvin white balance,
+flash, face detection and storage behavior on Android 10 and later have not yet been verified on physical devices.
+
+Device reports are welcome. Include the phone model, Android version, and
+**Menu → Set up → page 2** capabilities.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents should also read [AGENTS.md](AGENTS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Repository-specific agent instructions are in [AGENTS.md](AGENTS.md).
 
-## Author
+## License
 
-Created by [@ahhj93](https://github.com/ahhj93). Released under the [MIT license](LICENSE).
+Created by [@ahhj93](https://github.com/ahhj93) and released under the [MIT license](LICENSE).
