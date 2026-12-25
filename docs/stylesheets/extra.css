@@ -32,6 +32,7 @@
 
 .aube-hero {
   position: relative;
+  isolation: isolate;
   display: grid;
   min-height: clamp(34rem, calc(100vh - 8rem), 48rem);
   min-height: clamp(34rem, calc(100svh - 8rem), 48rem);
@@ -40,9 +41,20 @@
   gap: clamp(2rem, 5vw, 5rem);
   padding: clamp(2rem, 5vw, 4.5rem);
   color: #fff;
+}
+
+.aube-hero::before {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * clamp(1.25rem, 4vw, 4.5rem));
+  right: calc(-1 * clamp(1.25rem, 4vw, 4.5rem));
   background:
-    radial-gradient(ellipse at 80% 34%, rgb(231 182 91 / 16%), transparent 45%),
-    radial-gradient(ellipse at 24% 72%, rgb(97 133 119 / 17%), transparent 57%);
+    radial-gradient(ellipse at 78% 20%, rgb(231 182 91 / 16%), transparent 38%),
+    linear-gradient(100deg, #16231f 0%, #1d2b26 44%, #30352d 100%);
+  content: "";
+  pointer-events: none;
 }
 
 .aube-hero__copy {
