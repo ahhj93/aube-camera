@@ -150,7 +150,7 @@ those commits. They describe the recorded commits and do not estimate how much o
 |---|---:|---:|---:|
 | Antigravity | 1 | 24 | 7 |
 | Claude Opus 5.6 | 15 | 6,567 | 471 |
-| Codex | 2 | 120 | 0 |
+| Codex | 3 | 193 | 11 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
 <!-- AI-CONTRIBUTIONS:END -->
 
