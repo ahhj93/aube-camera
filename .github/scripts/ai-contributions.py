@@ -2,9 +2,10 @@
 """Summarize AI co-authors and changed lines recorded in Git commit trailers."""
 
 from collections import defaultdict
+import argparse
+from pathlib import Path
 import re
 import subprocess
-import sys
 
 
 AI_MARKERS = re.compile(
@@ -19,8 +20,12 @@ def git(*args: str) -> str:
 
 
 def main() -> int:
-    revision = sys.argv[1] if len(sys.argv) > 1 else "--all"
-    raw = git("log", revision, "--no-merges", "--format=%H%x00%B%x00")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision", nargs="?", default="--all")
+    parser.add_argument("--update-readme", action="store_true")
+    args = parser.parse_args()
+
+    raw = git("log", args.revision, "--no-merges", "--format=%H%x00%B%x00")
     fields = raw.split("\x00")
     totals: dict[str, dict[str, int]] = defaultdict(
         lambda: {"commits": 0, "added": 0, "deleted": 0}
@@ -53,15 +58,32 @@ def main() -> int:
             entry["added"] += added
             entry["deleted"] += deleted
 
-    print("| AI co-author | Commits | Lines added | Lines removed |")
-    print("|---|---:|---:|---:|")
+    rows = [
+        "| AI co-author | Commits | Lines added | Lines removed |",
+        "|---|---:|---:|---:|",
+    ]
     for name, counts in sorted(totals.items(), key=lambda item: item[0].casefold()):
-        print(
-            f"| {name.replace('|', '\\|')} | {counts['commits']} | "
-            f"{counts['added']} | {counts['deleted']} |"
+        safe_name = name.replace("|", "\\|").replace("\n", " ")
+        rows.append(
+            f"| {safe_name} | {counts['commits']:,} | "
+            f"{counts['added']:,} | {counts['deleted']:,} |"
         )
     if not totals:
-        print("| No AI co-authors recorded | 0 | 0 | 0 |")
+        rows.append("| No AI co-authors recorded | 0 | 0 | 0 |")
+
+    table = "\n".join(rows)
+    if args.update_readme:
+        readme = Path("README.md")
+        contents = readme.read_text(encoding="utf-8")
+        start = "<!-- AI-CONTRIBUTIONS:START -->"
+        end = "<!-- AI-CONTRIBUTIONS:END -->"
+        if contents.count(start) != 1 or contents.count(end) != 1:
+            raise SystemExit("README.md must contain exactly one AI contributions marker pair")
+        before, remainder = contents.split(start, 1)
+        _, after = remainder.split(end, 1)
+        readme.write_text(f"{before}{start}\n{table}\n{end}{after}", encoding="utf-8")
+    else:
+        print(table)
     return 0
 
 

@@ -145,14 +145,17 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Repository-specific agent instructions a
 These totals count commits that explicitly credit an AI in a `Co-authored-by` trailer, plus all lines changed in
 those commits. They describe the recorded commits and do not estimate how much of the work was written by an AI.
 
+<!-- AI-CONTRIBUTIONS:START -->
 | AI co-author | Commits | Lines added | Lines removed |
 |---|---:|---:|---:|
 | Antigravity | 1 | 24 | 7 |
 | Claude Opus 5.6 | 15 | 6,567 | 471 |
-| Codex | 1 | 37 | 0 |
+| Codex | 2 | 120 | 0 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
+<!-- AI-CONTRIBUTIONS:END -->
 
-Regenerate the table after new credited commits with `python .github/scripts/ai-contributions.py`.
+GitHub Actions refreshes the table after each push to `main`. Run `python .github/scripts/ai-contributions.py`
+to print the current totals locally.
 
 ## License
 

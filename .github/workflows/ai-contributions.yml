@@ -1,0 +1,37 @@
+name: AI contribution stats
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    name: Update README contribution totals
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Recalculate AI contribution totals
+        run: python .github/scripts/ai-contributions.py --update-readme
+
+      - name: Commit updated totals
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "AI contribution totals are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: update AI contribution stats"
+          git push
