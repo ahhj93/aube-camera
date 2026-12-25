@@ -1,0 +1,344 @@
+:root {
+  --aube-ink: #17211f;
+  --aube-gold: #e7b65b;
+  --aube-gold-deep: #a76d24;
+}
+
+.md-content__inner:has(.aube-home) {
+  max-width: 76rem;
+  padding-top: 1.15rem;
+}
+
+.aube-home {
+  padding-bottom: 1rem;
+}
+
+.aube-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 1.8rem;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 92% 9%, rgb(231 182 91 / 22%), transparent 34%),
+    radial-gradient(ellipse at 12% 100%, rgb(97 133 119 / 22%), transparent 42%),
+    linear-gradient(135deg, #17211f 0%, #202c29 58%, #2d3934 100%);
+  box-shadow: 0 1.4rem 3.5rem rgb(20 30 27 / 16%);
+}
+
+.aube-hero__copy {
+  position: relative;
+  z-index: 1;
+  max-width: 35rem;
+}
+
+.aube-kicker,
+.aube-feature__index {
+  margin: 0;
+  color: var(--aube-gold);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.aube-kicker__dot {
+  display: inline-block;
+  width: 0.48rem;
+  height: 0.48rem;
+  margin: 0 0.5rem 0.07rem 0;
+  border-radius: 50%;
+  background: var(--aube-gold);
+  box-shadow: 0 0 0 0.25rem rgb(231 182 91 / 15%);
+}
+
+.aube-hero h1 {
+  max-width: 10ch;
+  margin: 1.15rem 0 1.2rem;
+  color: #fff;
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
+  font-weight: 720;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.aube-hero__lead {
+  max-width: 31rem;
+  margin: 0;
+  color: rgb(255 255 255 / 79%);
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+  line-height: 1.6;
+}
+
+.aube-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.aube-button {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.72rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.aube-button:hover {
+  transform: translateY(-2px);
+}
+
+.aube-button:focus-visible,
+.aube-feature:focus-visible {
+  outline: 3px solid var(--aube-gold);
+  outline-offset: 3px;
+}
+
+.aube-button--primary {
+  color: var(--aube-ink) !important;
+  background: var(--aube-gold);
+  box-shadow: 0 0.5rem 1.3rem rgb(0 0 0 / 16%);
+}
+
+.aube-button--primary:hover {
+  background: #f0c775;
+}
+
+.aube-button--quiet {
+  border-color: rgb(255 255 255 / 25%);
+  color: #fff !important;
+  background: rgb(255 255 255 / 4%);
+}
+
+.aube-button--quiet:hover {
+  border-color: rgb(255 255 255 / 50%);
+  background: rgb(255 255 255 / 9%);
+}
+
+.aube-meta {
+  margin: 1.3rem 0 0;
+  color: rgb(255 255 255 / 58%);
+  font-size: 0.76rem;
+  letter-spacing: 0.015em;
+}
+
+.aube-meta span {
+  padding: 0 0.36rem;
+  color: var(--aube-gold);
+}
+
+.aube-hero__visual {
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 8%);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 25%);
+  transform: rotate(1deg);
+}
+
+.aube-hero__visual img {
+  display: block;
+  width: 100%;
+  border-radius: 0.7rem;
+}
+
+.aube-hero__caption {
+  margin: 0;
+  padding: 0.7rem 0.55rem 0.3rem;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.73rem;
+  letter-spacing: 0.02em;
+}
+
+.aube-intro {
+  max-width: 49rem;
+  margin: clamp(3.2rem, 7vw, 5.8rem) auto 2.2rem;
+  text-align: center;
+}
+
+.aube-intro h2,
+.aube-ready h2 {
+  margin: 0.65rem 0 0.8rem;
+  font-size: clamp(1.8rem, 3.3vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.aube-intro > p:last-child {
+  margin: 0 auto;
+  color: var(--md-default-fg-color--light);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.aube-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 2.5rem 0 4rem;
+}
+
+.aube-feature {
+  display: flex;
+  min-height: 15.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.4rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 1rem;
+  color: var(--md-default-fg-color) !important;
+  background: var(--md-default-bg-color);
+  text-decoration: none !important;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.aube-feature:hover {
+  transform: translateY(-4px);
+  border-color: rgb(180 119 37 / 45%);
+  box-shadow: 0 0.8rem 2rem rgb(25 34 31 / 9%);
+}
+
+.aube-feature__index {
+  color: var(--aube-gold-deep);
+  font-size: 0.63rem;
+}
+
+.aube-feature h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1.22rem;
+  letter-spacing: -0.025em;
+}
+
+.aube-feature p {
+  margin: 0;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.aube-feature__link {
+  display: inline-flex;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 1.2rem;
+  color: var(--aube-gold-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.aube-ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.4rem, 4vw, 2.2rem) clamp(1.5rem, 4vw, 2.8rem);
+  border: 1px solid rgb(180 119 37 / 20%);
+  border-radius: 1.2rem;
+  background: linear-gradient(115deg, rgb(231 182 91 / 12%), rgb(97 133 119 / 8%));
+}
+
+.aube-ready h2 {
+  margin-bottom: 0.3rem;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+}
+
+.aube-ready p:last-child {
+  margin: 0;
+  color: var(--md-default-fg-color--light);
+}
+
+.aube-ready .aube-button--primary {
+  flex-shrink: 0;
+}
+
+.aube-trademark {
+  margin: 1.5rem 0 0;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+@media (max-width: 58rem) {
+  .aube-hero {
+    grid-template-columns: 1fr;
+    gap: 2.3rem;
+  }
+
+  .aube-hero__copy {
+    max-width: 42rem;
+  }
+
+  .aube-hero h1 {
+    max-width: 12ch;
+  }
+
+  .aube-hero__visual {
+    max-width: 48rem;
+    transform: none;
+  }
+
+  .aube-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .aube-feature {
+    min-height: 12rem;
+  }
+}
+
+@media (max-width: 36rem) {
+  .md-content__inner:has(.aube-home) {
+    padding-top: 0.5rem;
+  }
+
+  .aube-hero {
+    gap: 1.8rem;
+    padding: 1.55rem;
+    border-radius: 1.25rem;
+  }
+
+  .aube-hero h1 {
+    font-size: clamp(2.7rem, 14vw, 4rem);
+  }
+
+  .aube-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .aube-button {
+    justify-content: space-between;
+  }
+
+  .aube-meta {
+    line-height: 1.8;
+  }
+
+  .aube-ready {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aube-button,
+  .aube-feature {
+    transition: none;
+  }
+}

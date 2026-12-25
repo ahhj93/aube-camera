@@ -4,6 +4,8 @@ site_url: https://ahhj93.github.io/aube-camera/
 repo_url: https://github.com/ahhj93/aube-camera
 repo_name: ahhj93/aube-camera
 edit_uri: edit/main/docs/
+extra_css:
+  - stylesheets/extra.css
 
 theme:
   name: material
