@@ -140,6 +140,20 @@ Device reports are welcome. Include the phone model, Android version, and
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Repository-specific agent instructions are in [AGENTS.md](AGENTS.md).
 
+## AI contributions
+
+These totals count commits that explicitly credit an AI in a `Co-authored-by` trailer, plus all lines changed in
+those commits. They describe the recorded commits and do not estimate how much of the work was written by an AI.
+
+| AI co-author | Commits | Lines added | Lines removed |
+|---|---:|---:|---:|
+| Antigravity | 1 | 24 | 7 |
+| Claude Opus 5.6 | 15 | 6,567 | 471 |
+| Codex | 1 | 37 | 0 |
+| copilot-swe-agent[bot] | 1 | 97 | 49 |
+
+Regenerate the table after new credited commits with `python .github/scripts/ai-contributions.py`.
+
 ## License
 
 Created by [@ahhj93](https://github.com/ahhj93) and released under the [MIT license](LICENSE).
