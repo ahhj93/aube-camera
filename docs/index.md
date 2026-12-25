@@ -2,7 +2,7 @@
 
 <section class="aube-hero" aria-labelledby="aube-title">
   <div class="aube-hero__copy">
-    <p class="aube-kicker"><span class="aube-kicker__dot"></span> Aube for Android</p>
+    <p class="aube-kicker"><span class="aube-kicker__dot" aria-hidden="true"></span> Aube for Android</p>
     <h1 id="aube-title">Make room for the shot.</h1>
     <p class="aube-hero__lead">A thoughtful camera interface with the controls to shape light, focus, and color.</p>
     <div class="aube-actions">
@@ -52,6 +52,11 @@
   </div>
   <a class="aube-button aube-button--primary" href="getting-started/">Get started <span aria-hidden="true">→</span></a>
 </section>
+
+<p class="aube-project-links">
+  <a href="https://github.com/ahhj93/aube-camera">Source code <span aria-hidden="true">↗</span></a>
+  <a href="https://github.com/ahhj93/aube-camera/blob/main/CONTRIBUTING.md">Contributing guide <span aria-hidden="true">↗</span></a>
+</p>
 
 <p class="aube-trademark">Aube is not affiliated with Canon. EOS is a trademark of Canon.</p>
 

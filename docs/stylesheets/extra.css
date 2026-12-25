@@ -4,6 +4,10 @@
   --aube-gold-deep: #a76d24;
 }
 
+[data-md-color-scheme="slate"] {
+  --aube-gold-deep: #f0c775;
+}
+
 .md-main__inner:has(.aube-home) {
   max-width: none;
 }
@@ -279,6 +283,26 @@
   flex-shrink: 0;
 }
 
+.aube-ready .aube-kicker {
+  color: var(--aube-gold-deep);
+}
+
+.aube-project-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem 1.5rem;
+  margin: 1.5rem 0 0;
+  font-size: 0.78rem;
+}
+
+.aube-project-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
 .aube-trademark {
   margin: 1.5rem 0 0;
   color: var(--md-default-fg-color--light);
@@ -353,5 +377,10 @@
   .aube-button,
   .aube-feature {
     transition: none;
+  }
+
+  .aube-button:hover,
+  .aube-feature:hover {
+    transform: none;
   }
 }
