@@ -14,6 +14,8 @@ theme:
   favicon: assets/aube-logo.png
   features:
     - content.code.copy
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.top
     - search.suggest
