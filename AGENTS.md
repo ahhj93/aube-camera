@@ -21,6 +21,9 @@ a Canvas. `minSdk` 24, `targetSdk` 35, no runtime dependencies.
 
 - **Commits:** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as detailed in
   `CONTRIBUTING.md`. One logical change per commit. Check with `.github/scripts/check-commits.sh origin/main..HEAD`.
+- **Co-authoring:** always add a `Co-authored-by:` trailer using the exact model name (not a generic tool name) so
+  `.github/scripts/ai-contributions.py` attributes commits accurately. If you do not know your exact model name, ask
+  the user before committing.
 - **Language:** English everywhere in the repository.
 - **App text:** never hard-code it. Add each string to both `values/strings.xml` and `values-fr/strings.xml`.
   Camera markings (`ISO`, `AWB`, `SET`, `MENU`, `Tv`…) are not translated.
