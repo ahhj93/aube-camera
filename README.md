@@ -153,7 +153,7 @@ those commits. They describe the recorded commits and do not estimate how much o
 | Claude Opus 5.6 | 15 | 6,567 | 471 |
 | copilot-swe-agent[bot] | 1 | 97 | 49 |
 | Gemini Helium | 2 | 27 | 7 |
-| GPT-6 | 1 | 343 | 0 |
+| GPT-6 | 1 | 345 | 0 |
 | GPT-6 Luna | 3 | 193 | 11 |
 <!-- AI-CONTRIBUTIONS:END -->
 
