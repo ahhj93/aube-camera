@@ -4,9 +4,19 @@
   --aube-gold-deep: #a76d24;
 }
 
+.md-main__inner:has(.aube-home) {
+  max-width: none;
+}
+
+.md-content:has(.aube-home) {
+  width: 100%;
+  max-width: none;
+}
+
 .md-content__inner:has(.aube-home) {
-  max-width: 76rem;
-  padding-top: 1.15rem;
+  width: 100%;
+  max-width: none;
+  padding: 1.15rem clamp(1.25rem, 4vw, 4.5rem) 0;
 }
 
 .aube-home {
@@ -16,6 +26,8 @@
 .aube-hero {
   position: relative;
   display: grid;
+  min-height: clamp(34rem, calc(100vh - 8rem), 48rem);
+  min-height: clamp(34rem, calc(100svh - 8rem), 48rem);
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 5rem);
@@ -277,6 +289,7 @@
 @media (max-width: 58rem) {
   .aube-hero {
     grid-template-columns: 1fr;
+    min-height: 0;
     gap: 2.3rem;
   }
 
