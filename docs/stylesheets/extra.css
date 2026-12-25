@@ -9,11 +9,14 @@
 }
 
 .md-main__inner:has(.aube-home) {
+  width: 100%;
   max-width: none;
 }
 
 .md-content:has(.aube-home) {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
   max-width: none;
 }
 
@@ -35,16 +38,11 @@
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 5rem);
-  overflow: hidden;
   padding: clamp(2rem, 5vw, 4.5rem);
-  border: 1px solid rgb(255 255 255 / 9%);
-  border-radius: 1.8rem;
   color: #fff;
   background:
-    radial-gradient(ellipse at 92% 9%, rgb(231 182 91 / 22%), transparent 34%),
-    radial-gradient(ellipse at 12% 100%, rgb(97 133 119 / 22%), transparent 42%),
-    linear-gradient(135deg, #17211f 0%, #202c29 58%, #2d3934 100%);
-  box-shadow: 0 1.4rem 3.5rem rgb(20 30 27 / 16%);
+    radial-gradient(ellipse at 80% 34%, rgb(231 182 91 / 16%), transparent 45%),
+    radial-gradient(ellipse at 24% 72%, rgb(97 133 119 / 17%), transparent 57%);
 }
 
 .aube-hero__copy {
@@ -158,6 +156,8 @@
 }
 
 .aube-hero__visual {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   padding: 0.55rem;
   border: 1px solid rgb(255 255 255 / 18%);
