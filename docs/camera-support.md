@@ -1,9 +1,12 @@
 # Camera support
 
-Aube uses Android Camera2 and checks the camera's advertised capabilities at runtime. A feature can be available on
-one phone and unavailable on another, even when both run the same Android version.
+Aube checks what the camera can do at runtime, through Camera2 on Android and AVFoundation on iPhone. A feature can be
+available on one phone and unavailable on another, even when both run the same system version.
 
-## What can vary
+Unsupported settings are shown as unavailable in the Q screen and menus. A+ mode remains available even when manual
+exposure is not supported.
+
+## Android
 
 | Feature | What the camera must provide |
 |---|---|
@@ -14,28 +17,28 @@ one phone and unavailable on another, even when both run the same Android versio
 | Autofocus and flash options | The corresponding AF or flash modes. |
 | Front-camera switching | More than one camera exposed by the device. |
 
-Unsupported settings are shown as unavailable in the Q screen and menus. A+ mode remains available even when manual
-exposure is not supported.
+Some Android 7 devices report a **LEGACY** camera. These often have no manual exposure controls and may return no
+exposure metadata. Camera drivers also differ in how they implement Camera2: a camera may advertise a feature that does
+not work reliably.
 
 ## iPhone
 
-Every iPhone lens offers manual shutter speed, ISO and Kelvin white balance. Differences from Android:
+iPhone lenses normally offer manual shutter speed, ISO and Kelvin white balance. Differences from Android:
 
 - RAW+JPEG is available on lenses that provide plain sensor data. Both files are kept as one item in the photo library.
 - Manual focus uses a relative scale, from infinity to 100, because iOS does not report distances.
-- iOS tells when the lens has stopped moving, not whether the result is sharp, so the AF frame always turns green.
+- iOS tells when the lens has stopped moving, not whether the result is sharp. A green AF frame only means that focusing
+  is over.
 - RAW is skipped when digital zoom is used: iOS does not allow both.
 - Picture Styles are not available yet.
 - The shutter sound belongs to iOS and cannot be turned off.
 
 ## Known limitations
 
-- Some Android 7 devices report a **LEGACY** camera. These often have no manual exposure controls and may return no
-  exposure metadata.
-- Camera drivers differ in how they implement Camera2. A camera may advertise a feature that does not work reliably.
 - There is no Av mode because Aube does not control aperture.
 - RAW, Kelvin white balance, flash, face detection, and saving behavior on Android 10 and later have not yet been
   verified on physical devices.
+- Nothing has been verified on a real iPhone yet.
 
 ## Testing status
 
@@ -43,5 +46,5 @@ The project has been tested with Android 7 and Android 9 emulator configurations
 from an emulator, especially for manual controls and RAW capture. The iPhone app has only run in the simulator, with a
 simulated camera.
 
-When reporting a problem, include the phone model, Android version, and the capabilities shown in **Menu → Set up →
+When reporting a problem, include the phone model, Android or iOS version, and the capabilities shown in **Menu → Set up →
 page 2**. Reports are welcome in the [GitHub issue tracker](https://github.com/ahhj93/aube-camera/issues).

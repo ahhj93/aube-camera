@@ -6,7 +6,7 @@
 |---|---|
 | Shutter, half-press | Focus. |
 | Shutter, release | Take the photo. Slide away before releasing to cancel. |
-| Volume keys or camera button | Trigger the shutter. |
+| Volume keys or camera button | Trigger the shutter. On iPhone, this needs iOS 17.2 or newer. |
 | **AF-ON** | Focus, or return to live view. |
 | **MODE** | Open or close the shooting-mode screen. |
 | **Q / SET** | Open the Q screen or confirm a menu item. |
@@ -32,4 +32,5 @@ Hold the shutter in burst mode to keep taking photos; release it to stop. In sin
 photo. The self-timer can be set to 2 or 10 seconds.
 
 In playback, use the on-screen controls to inspect image information, share a photo, or erase it. Android may protect
-some images from in-app deletion; those images must be removed from the gallery app.
+some images from in-app deletion; those images must be removed from the gallery app. On iPhone, iOS asks you to confirm
+every deletion.

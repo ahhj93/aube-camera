@@ -23,8 +23,8 @@ There is no fixed-aperture **Av** mode. Aube does not control lens aperture.
 
 ## Manual controls
 
-Manual shutter speed and ISO require a camera that exposes those controls through Camera2. If the camera does not
+Manual shutter speed and ISO require a camera that gives apps access to those controls. If the camera does not
 support them, Aube marks the relevant modes or settings as unavailable. **A+** remains available.
 
 Other shooting options include JPEG sizes L/M/S, RAW+JPEG (DNG), aspect ratios 4:3, 3:2, 16:9, and 1:1, and
-Standard, Landscape, Neutral, and Monochrome Picture Styles. Availability depends on the device.
+Standard, Landscape, Neutral, and Monochrome Picture Styles. Availability depends on the device, and Picture Styles are not available on iPhone yet.
