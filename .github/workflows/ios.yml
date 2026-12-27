@@ -73,6 +73,14 @@ jobs:
       - name: Screenshots
         run: .github/scripts/ios-screenshots.sh build/ios/Build/Products/Debug-iphonesimulator/Aube.app screenshots
 
+      - name: Print previews (temporary)
+        if: always() && github.ref == 'refs/heads/feat/ios'
+        run: |
+          for f in screenshots/*.png; do
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "$f" --out /tmp/p.jpg >/dev/null
+            echo "PREVIEW-BEGIN $(basename "$f" .png)"; base64 -i /tmp/p.jpg | fold -w 1000; echo "PREVIEW-END"
+          done
+
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v7
