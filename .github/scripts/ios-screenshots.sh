@@ -19,8 +19,13 @@ out=$2
 mkdir -p "$out"
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl install "$device" "$app"
-# In this order: the last one wins, and playback needs full access.
-for service in photos-add photos; do xcrun simctl privacy "$device" grant "$service" "$bundle"; done
+# simctl only allows adding photos, and playback has to read them: turn it into full access (version 2 of the
+# permission), in this simulator only.
+xcrun simctl privacy "$device" grant photos "$bundle"
+permissions="$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Library/TCC/TCC.db"
+sqlite3 -cmd '.timeout 5000' "$permissions" "UPDATE access SET auth_value = 2, auth_version = 2 WHERE client = '$bundle' AND service = 'kTCCServicePhotos'"
+sqlite3 "$permissions" "SELECT service, auth_value, auth_version FROM access WHERE client = '$bundle'"
+xcrun simctl spawn "$device" launchctl kickstart -k system/com.apple.tccd || true
 
 # shoot <name> <seconds to wait> <launch arguments...>: settings can be passed as "-name value".
 shoot() {
