@@ -340,6 +340,23 @@
     padding-top: 0.5rem;
   }
 
+  .aube-intro {
+    margin: 2.5rem auto 1.8rem;
+    padding-inline: 0.5rem;
+  }
+
+  .aube-intro h2 {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .aube-intro > p:last-child {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
   .aube-hero {
     gap: 1.8rem;
     padding: 1.55rem;
