@@ -137,11 +137,6 @@ jobs:
 
           See the [README](https://github.com/$GITHUB_REPOSITORY#testing-status) for what has been tested so far.
 
-          SHA-256:
-          \`\`\`
-          $(sha256sum "$apk" "$ipa")
-          \`\`\`
-
           **All commits:** https://github.com/$GITHUB_REPOSITORY/compare/$previous...v$VERSION
           EOF
           gh release create "v$VERSION" "$apk" "$ipa" --target "$GITHUB_SHA" --title "Aube $VERSION" \
