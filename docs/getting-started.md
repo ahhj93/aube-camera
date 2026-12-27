@@ -1,6 +1,6 @@
 # Get started
 
-Aube runs on Android and, as an experimental preview, on iPhone. Both apps share the same interface, in English and
+Aube runs on Android and, as a preview, on iPhone. Both apps share the same interface, in English and
 French.
 
 ## Android
@@ -19,10 +19,10 @@ To update, install the newer APK over the old one. Your settings and photos stay
 
 You need iOS 15 or newer.
 
-!!! warning "Experimental"
+!!! note "Preview"
 
-    The iPhone app has only run in the iPhone simulator, with a simulated camera. Its real camera code has never been
-    tried on a phone, so expect problems. [Reports are welcome](https://github.com/ahhj93/aube-camera/issues).
+    The iPhone app works on an iPhone 15, the only model tried so far. If something goes wrong on yours,
+    [tell us](https://github.com/ahhj93/aube-camera/issues) which model it is.
 
 The app is not on the App Store. An iPhone only opens it once it is signed with your own Apple account.
 

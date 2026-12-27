@@ -154,10 +154,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit and pull-request workflow.
 The project has been tested on Android 7 and Android 9 emulator configurations. RAW capture, Kelvin white balance,
 flash, face detection and storage behavior on Android 10 and later have not yet been verified on physical devices.
 
-The iPhone app has only run in the iPhone simulator, with a simulated camera. Its real camera code compiles but has never
-run on a phone.
+On iPhone, live view, photos, M mode, focus and RAW+JPEG have been confirmed on an iPhone 15. Other models have not been
+tried yet.
 
-Device reports are welcome. Include the phone model, Android version, and
+Device reports are welcome. Include the phone model, Android or iOS version, and
 **Menu → Set up → page 2** capabilities.
 
 ## Contributing

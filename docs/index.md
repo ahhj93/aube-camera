@@ -79,7 +79,7 @@ hide:
   <a class="aube-feature" href="getting-started/#iphone">
     <span class="aube-feature__index">iOS 15 and newer / Preview</span>
     <h3>Aube for iPhone</h3>
-    <p>The same interface, still experimental: it has only run in the iPhone simulator. You sign it with your own Apple account.</p>
+    <p>The same interface, in preview: it works on an iPhone 15, the only model tried so far. You sign it with your own Apple account.</p>
     <span class="aube-feature__link">Install on iPhone <span aria-hidden="true">→</span></span>
   </a>
 </section>

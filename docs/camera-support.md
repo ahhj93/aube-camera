@@ -25,7 +25,7 @@ not work reliably.
 
 iPhone lenses normally offer manual shutter speed, ISO and Kelvin white balance. Differences from Android:
 
-- RAW+JPEG is available on lenses that provide plain sensor data. Both files are kept as one item in the photo library.
+- RAW+JPEG needs Aube 1.2.1 or newer, and a lens that provides plain sensor data. Both files are kept as one item in the photo library.
 - Manual focus uses a relative scale, from infinity to 100, because iOS does not report distances.
 - iOS tells when the lens has stopped moving, not whether the result is sharp. A green AF frame only means that focusing
   is over.
@@ -37,14 +37,14 @@ iPhone lenses normally offer manual shutter speed, ISO and Kelvin white balance.
 
 - There is no Av mode because Aube does not control aperture.
 - RAW, Kelvin white balance, flash, face detection, and saving behavior on Android 10 and later have not yet been
-  verified on physical devices.
-- Nothing has been verified on a real iPhone yet.
+  verified on physical Android devices.
+- On iPhone, only an iPhone 15 has been tried. Lenses and features vary between models.
 
 ## Testing status
 
 The project has been tested with Android 7 and Android 9 emulator configurations. Device behavior can still differ
-from an emulator, especially for manual controls and RAW capture. The iPhone app has only run in the simulator, with a
-simulated camera.
+from an emulator, especially for manual controls and RAW capture. On iPhone, live view,
+photos, M mode, focus and RAW+JPEG have been confirmed on an iPhone 15.
 
 When reporting a problem, include the phone model, Android or iOS version, and the capabilities shown in **Menu → Set up →
 page 2**. Reports are welcome in the [GitHub issue tracker](https://github.com/ahhj93/aube-camera/issues).

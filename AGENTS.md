@@ -78,5 +78,5 @@ can link and run the iPhone app; without one, the iOS workflow does it on a push
 - API 28 with the emulated camera takes photos with manual settings, visible in EXIF.
 - iPhone simulator: it has no camera, so `SimulatedCamera` shows a coast that reacts to shutter speed and ISO. Launch
   arguments set the settings and open a screen, see `.github/scripts/ios-screenshots.sh`.
-- `IosCamera` has never run on a real iPhone.
-- Not verified on any device yet: RAW, Kelvin white balance, flash, face detection, saving on Android 10+.
+- Confirmed on an iPhone 15 by the maintainer: live view, photos, M mode, focus, RAW+JPEG. No other iPhone has been tried.
+- Not verified on any Android device yet: RAW, Kelvin white balance, flash, face detection, saving on Android 10+.
