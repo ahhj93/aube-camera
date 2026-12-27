@@ -19,7 +19,8 @@ out=$2
 mkdir -p "$out"
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl install "$device" "$app"
-for service in photos photos-add; do xcrun simctl privacy "$device" grant "$service" "$bundle"; done
+# In this order: the last one wins, and playback needs full access.
+for service in photos-add photos; do xcrun simctl privacy "$device" grant "$service" "$bundle"; done
 
 # shoot <name> <seconds to wait> <launch arguments...>: settings can be passed as "-name value".
 shoot() {
@@ -29,7 +30,9 @@ shoot() {
   xcrun simctl launch "$device" "$bundle" "$@" >/dev/null
   sleep "$wait"
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png" 2>/dev/null
-  xcrun simctl spawn "$device" launchctl list | grep -q "$bundle" || { echo "::error::The app stopped while showing $name"; failed=1; }
+  local running
+  running=$(xcrun simctl spawn "$device" launchctl list)
+  [[ $running == *"$bundle"* ]] || { echo "::error::The app stopped while showing $name"; failed=1; }
 }
 
 failed=0
