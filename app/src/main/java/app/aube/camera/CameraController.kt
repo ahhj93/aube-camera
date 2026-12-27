@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.ImageFormat
 import android.graphics.Rect
-import android.graphics.RectF
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraDevice
@@ -28,49 +27,17 @@ import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import android.view.Surface
+import app.aube.camera.ui.RectF
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
-/** Autofocus state as shown by the AF frame. */
-enum class AfUi { IDLE, SEARCHING, OK, FAIL, SERVO }
-
-/** Snapshot of the settings, computed by the UI and handed to the camera thread. */
-data class CamParams(
-    /** true: the phone's auto exposure; false: [ns]/[iso] are imposed. */
-    val autoExposure: Boolean = true,
-    val ns: Long = 10_000_000, val iso: Int = 100,
-    val previewNs: Long = 10_000_000, val previewIso: Int = 100,
-    val evSteps: Int = 0, val aeLock: Boolean = false,
-    val wb: Wb = Wb.AUTO, val kelvin: Int = 5200, val style: Style = Style.STANDARD,
-    val afOp: AfOp = AfOp.ONE_SHOT, val focusDiopters: Float = 0f,
-    /** AF point in screen coordinates 0..1, or null to let the camera choose. */
-    val afU: Float? = null, val afV: Float = 0.5f, val metering: Metering = Metering.EVALUATIVE,
-    val flash: Flash = Flash.OFF, val zoom: Float = 1f, val loupe: Boolean = false, val faces: Boolean = false,
-)
-
-/** Values reported along with the preview. */
-class FrameInfo(
-    val ns: Long?, val iso: Int?, val aperture: Float?, val diopters: Float?,
-    /** Faces in screen coordinates 0..1. */
-    val faces: List<RectF>,
-)
-
+/** Camera2 pipeline, on its own thread. Everything about the view that shows the image is left to [AndroidCamera]. */
 class CameraController(private val ctx: Context, private val listener: Listener) {
-    /** Every callback runs on the main thread. */
-    interface Listener {
-        fun onSessionReady(caps: CameraCaps, preview: Size)
-        fun onFrame(info: FrameInfo)
-        fun onAf(state: AfUi)
-        fun onExposureStart()
-        /** A shot is finished on the sensor side; [idle] tells that no other one is in progress. */
-        fun onCaptureDone(idle: Boolean)
-        fun onSaved(photo: SavedPhoto)
-        fun onBuffer(free: Int)
-        fun onCameraError(message: String)
-        /** The camera no longer responds and must be reopened. */
-        fun onCameraLost(message: String)
+    /** Same as [CameraDriver.Listener], plus the size of the preview. */
+    interface Listener : CameraDriver.Listener {
+        fun onSession(preview: Size)
     }
 
     private class Shot(val number: Int, val orientation: Int)
@@ -86,7 +53,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     private var previewSurface: Surface? = null
     private var jpegReader: ImageReader? = null
     private var rawReader: ImageReader? = null
-    private var caps: CameraCaps? = null
+    private var caps: Camera2Caps? = null
     private var params = CamParams()
     private var streamRatio = 4.0 / 3
     private var displayDegrees = 90
@@ -121,7 +88,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
     // ------------------------------------------------------------------ open / close
 
     @SuppressLint("MissingPermission") // checked by the activity before the call
-    fun open(caps: CameraCaps, texture: SurfaceTexture, photo: Size, raw: Boolean, displayDegrees: Int, params: CamParams) = cam.post {
+    fun open(caps: Camera2Caps, texture: SurfaceTexture, photo: Dim, raw: Boolean, displayDegrees: Int, params: CamParams) = cam.post {
         closeNow()
         val gen = ++generation
         this.caps = caps
@@ -150,17 +117,17 @@ class CameraController(private val ctx: Context, private val listener: Listener)
 
                 override fun onDisconnected(d: CameraDevice) {
                     d.close()
-                    if (gen == generation) lost(ctx.getString(R.string.error_in_use))
+                    if (gen == generation) lost(Str.ERROR_IN_USE())
                 }
 
                 override fun onError(d: CameraDevice, error: Int) {
                     d.close()
-                    if (gen == generation) lost(ctx.getString(R.string.error_device, error))
+                    if (gen == generation) lost(Str.ERROR_DEVICE(error))
                 }
             }, cam)
         } catch (e: Exception) {
             Log.e(TAG, "openCamera", e)
-            lost(ctx.getString(R.string.error_open))
+            lost(Str.ERROR_OPEN())
         }
     }
 
@@ -175,17 +142,16 @@ class CameraController(private val ctx: Context, private val listener: Listener)
                     refresh()
                     cam.removeCallbacks(watchdog)
                     cam.postDelayed(watchdog, 2000)
-                    val c = caps ?: return
-                    main.post { listener.onSessionReady(c, preview) }
+                    main.post { listener.onSession(preview) }
                 }
 
                 override fun onConfigureFailed(s: CameraCaptureSession) {
-                    if (gen == generation) fail(ctx.getString(R.string.error_format))
+                    if (gen == generation) fail(Str.ERROR_FORMAT())
                 }
             }, cam)
         } catch (e: Exception) {
             Log.e(TAG, "createCaptureSession", e)
-            fail(ctx.getString(R.string.error_preview))
+            fail(Str.ERROR_PREVIEW())
         }
     }
 
@@ -233,7 +199,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             val exposureMs = if (params.autoExposure) 1000 else 2 * params.ns / 1_000_000
             val photoStuck = (inFlight > 0 || jpegShots.isNotEmpty()) && now - lastShotAt > 10_000 + exposureMs
             if (photoStuck || now - lastPreviewAt > 7000 + exposureMs) {
-                lost(ctx.getString(if (photoStuck) R.string.error_photo_stuck else R.string.error_preview_stuck))
+                lost((if (photoStuck) Str.ERROR_PHOTO_STUCK else Str.ERROR_PREVIEW_STUCK)())
             } else cam.postDelayed(this, 2000)
         }
     }
@@ -372,7 +338,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
                     if (!failure.wasImageCaptured()) { jpegShots.remove(shot); rawShots.remove(shot) }
                     inFlight = max(0, inFlight - 1)
                     burst = false
-                    fail(ctx.getString(R.string.error_capture))
+                    fail(Str.ERROR_CAPTURE())
                     sendBuffer()
                     afterCapture()
                 }
@@ -384,7 +350,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             sendBuffer()
         } catch (e: Exception) {
             Log.e(TAG, "captureStill", e)
-            fail(ctx.getString(R.string.error_capture))
+            fail(Str.ERROR_CAPTURE())
             burst = false
             afterCapture()
         }
@@ -446,7 +412,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         io.execute {
             val photo = try { block() } catch (e: Exception) {
                 Log.e(TAG, "saving $number", e)
-                fail(ctx.getString(R.string.error_save))
+                fail(Str.ERROR_SAVE())
                 null
             }
             if (photo != null) main.post { listener.onSaved(photo) }
@@ -489,7 +455,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
                 Flash.ON -> CM.CONTROL_AE_MODE_ON_ALWAYS_FLASH
             }
             b.set(CaptureRequest.CONTROL_AE_MODE, if (wanted in c.aeModes) wanted else CM.CONTROL_AE_MODE_ON)
-            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, p.evSteps)
+            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Expo.evToSteps(p.ev, c.evStep, c.evRange))
             if (c.aeLock) b.set(CaptureRequest.CONTROL_AE_LOCK, p.aeLock)
             if (c.aeRegions) {
                 val r = when (p.metering) {
@@ -509,7 +475,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         }
 
         // White balance
-        val gains = if (p.wb == Wb.KELVIN && c.kelvin) c.wbGains(p.kelvin) else null
+        val gains = if (p.wb == Wb.KELVIN && c.supports(Wb.KELVIN)) c.wbGains(p.kelvin) else null
         val transform = lastTransform
         if (gains != null && transform != null) {
             b.set(CaptureRequest.CONTROL_AWB_MODE, CM.CONTROL_AWB_MODE_OFF)
@@ -518,12 +484,11 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             b.set(CaptureRequest.COLOR_CORRECTION_GAINS,
                 RggbChannelVector(gains[0].toFloat(), gains[1].toFloat(), gains[1].toFloat(), gains[2].toFloat()))
         } else {
-            val mode = awbMode(p.wb)
-            b.set(CaptureRequest.CONTROL_AWB_MODE, if (mode in c.awbModes) mode else CM.CONTROL_AWB_MODE_AUTO)
+            b.set(CaptureRequest.CONTROL_AWB_MODE, Camera2Caps.awbMode(if (c.supports(p.wb)) p.wb else Wb.AUTO))
         }
 
         // Picture style
-        if (p.style == Style.MONO && c.mono) b.set(CaptureRequest.CONTROL_EFFECT_MODE, CM.CONTROL_EFFECT_MODE_MONO)
+        if (p.style == Style.MONO && c.supports(Style.MONO)) b.set(CaptureRequest.CONTROL_EFFECT_MODE, CM.CONTROL_EFFECT_MODE_MONO)
         else if (c.tonePoints >= 16 && (p.style == Style.LANDSCAPE || p.style == Style.NEUTRAL)) {
             val curve = ColorMath.toneCurve(if (p.style == Style.LANDSCAPE) 0.6 else -0.35, c.tonePoints)
             b.set(CaptureRequest.TONEMAP_MODE, CM.TONEMAP_MODE_CONTRAST_CURVE)
@@ -534,28 +499,20 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         when {
             p.afOp == AfOp.MF && c.manualFocus -> {
                 b.set(CaptureRequest.CONTROL_AF_MODE, CM.CONTROL_AF_MODE_OFF)
-                b.set(CaptureRequest.LENS_FOCUS_DISTANCE, p.focusDiopters)
+                b.set(CaptureRequest.LENS_FOCUS_DISTANCE, c.diopters(p.focus))
             }
             c.hasAf && (afActive || !c.hasContinuousAf) -> b.set(CaptureRequest.CONTROL_AF_MODE, CM.CONTROL_AF_MODE_AUTO)
             c.hasContinuousAf -> b.set(CaptureRequest.CONTROL_AF_MODE, CM.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
         }
-        if (c.afRegions && p.afU != null && p.afOp != AfOp.MF) {
-            b.set(CaptureRequest.CONTROL_AF_REGIONS, arrayOf(region(c, crop, p.afU, p.afV, 0.12f)))
+        val afU = p.afU
+        if (c.afRegions && afU != null && p.afOp != AfOp.MF) {
+            b.set(CaptureRequest.CONTROL_AF_REGIONS, arrayOf(region(c, crop, afU, p.afV, 0.12f)))
         }
-        if (p.faces && c.faces != 0) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, c.faces)
+        if (p.faces && c.faces) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, c.faceMode)
         return b
     }
 
-    private fun awbMode(wb: Wb) = when (wb) {
-        Wb.SUN -> CM.CONTROL_AWB_MODE_DAYLIGHT
-        Wb.SHADE -> CM.CONTROL_AWB_MODE_SHADE
-        Wb.CLOUD -> CM.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT
-        Wb.TUNGSTEN -> CM.CONTROL_AWB_MODE_INCANDESCENT
-        Wb.FLUO -> CM.CONTROL_AWB_MODE_FLUORESCENT
-        Wb.AUTO, Wb.KELVIN -> CM.CONTROL_AWB_MODE_AUTO
-    }
-
-    private fun cropRegion(c: CameraCaps, zoom: Float): Rect {
+    private fun cropRegion(c: Camera2Caps, zoom: Float): Rect {
         val z = zoom.coerceIn(1f, max(1f, c.maxZoom))
         val w = (c.active.width() / z).toInt()
         val h = (c.active.height() / z).toInt()
@@ -570,7 +527,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
         return Rect(crop.left + r[0], crop.top + r[1], crop.left + r[2], crop.top + r[3])
     }
 
-    private fun region(c: CameraCaps, crop: Rect, u: Float, v: Float, size: Float): MeteringRectangle {
+    private fun region(c: Camera2Caps, crop: Rect, u: Float, v: Float, size: Float): MeteringRectangle {
         val rot = Geometry.sensorToDisplay(c.sensorOrientation, displayDegrees, c.front)
         val p = Geometry.displayToSensor(u, v, rot, c.front)
         val vis = visible(crop)
@@ -604,7 +561,7 @@ class CameraController(private val ctx: Context, private val listener: Listener)
             val info = FrameInfo(
                 result[CaptureResult.SENSOR_EXPOSURE_TIME],
                 result[CaptureResult.SENSOR_SENSITIVITY]?.let { (it * boost).toInt() },
-                result[CaptureResult.LENS_APERTURE], result[CaptureResult.LENS_FOCUS_DISTANCE], faceRects,
+                result[CaptureResult.LENS_APERTURE], faceRects,
             )
             main.post { listener.onFrame(info) }
         }

@@ -1,32 +1,18 @@
 package app.aube.camera.ui
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.SweepGradient
-import android.view.MotionEvent
-import android.view.View
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
-import java.util.Random
+import kotlin.random.Random
 
 enum class Btn { MODE, MENU, INFO, SET, PLAY, TRASH, AE_LOCK, AF_ON, UP, DOWN, LEFT, RIGHT }
 
 /** The grip: shutter button, dials and buttons, drawn in relief and usable without looking away from the image. */
-@SuppressLint("ViewConstructor")
-class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
+class GripView(private val listener: Listener, newImage: (IntArray, Int, Int) -> Image) : Panel() {
     interface Listener {
         fun onShutterDown()
         /** [fire] is false if the finger slid off the shutter button (cancel). */
@@ -41,10 +27,10 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     var aeLocked = false
         set(v) { if (field != v) { field = v; invalidate() } }
 
-    private val g = Gfx()
-    private var u = 1f                 // one unit = 1/360 of the height
-    private val body = Paint()
-    private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
+    /** Grain of the rubber coating. */
+    private val grain = Random(7).let { rnd ->
+        newImage(IntArray(GRAIN * GRAIN) { val v = 22 + rnd.nextInt(12); Color.rgb(v, v, v + 2) }, GRAIN, GRAIN)
+    }
     private val shutter = RectF()
     private val dial = RectF()
     private val modeDial = RectF()
@@ -64,11 +50,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     private var wheelPhase = 0f
     private val held = HashMap<Int, Btn>()
 
-    init { setBackgroundColor(Color.BLACK) }
-
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        if (w == 0 || h == 0) return
-        u = h / 360f
+    override fun onResize() {
         val cx = w / 2f
         val half = min(w / 2f, 100 * u)
         fun circle(r: RectF, x: Float, y: Float, rad: Float) = r.set(x - rad, y - rad, x + rad, y + rad)
@@ -85,20 +67,18 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         button(Btn.MENU, cx - dx, 330 * u)
         button(Btn.PLAY, cx, 330 * u)
         button(Btn.TRASH, cx + dx, 330 * u)
-
-        // Grain of the rubber coating.
-        val n = 96
-        val rnd = Random(7)
-        val px = IntArray(n * n) { val v = 22 + rnd.nextInt(12); Color.rgb(v, v, v + 2) }
-        body.shader = BitmapShader(Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
     }
 
-    override fun onDraw(c: Canvas) {
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), body)
-        shade.shader = LinearGradient(0f, 0f, width.toFloat(), 0f,
+    override fun draw(c: Canvas) {
+        var y = 0f
+        while (y < h) {
+            var x = 0f
+            while (x < w) { c.image(grain, x, y, x + GRAIN, y + GRAIN); x += GRAIN }
+            y += GRAIN
+        }
+        c.rect(0f, 0f, w, h, 0f, Gradient.Linear(0f, 0f, w, 0f,
             intArrayOf(Color.argb(170, 0, 0, 0), Color.argb(0, 0, 0, 0), Color.argb(30, 255, 255, 255), Color.argb(120, 0, 0, 0)),
-            floatArrayOf(0f, 0.18f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), shade)
+            floatArrayOf(0f, 0.18f, 0.7f, 1f)))
         drawModeDial(c)
         drawShutter(c)
         drawMainDial(c)
@@ -107,8 +87,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     }
 
     private fun disc(c: Canvas, cx: Float, cy: Float, r: Float, top: Int, bottom: Int) {
-        shade.shader = LinearGradient(cx, cy - r, cx, cy + r, top, bottom, Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, r, shade)
+        c.circle(cx, cy, r, Gradient.Linear(cx, cy - r, cx, cy + r, intArrayOf(top, bottom)))
     }
 
     private fun drawModeDial(c: Canvas) {
@@ -116,7 +95,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         disc(c, cx, cy + 1.5f * u, r + 2 * u, Color.BLACK, Color.rgb(8, 8, 9))
         disc(c, cx, cy, r, Color.rgb(70, 70, 74), Color.rgb(24, 24, 26))
         for (i in 0 until 36) { // knurling
-            val a = i * Math.PI / 18
+            val a = i * PI / 18
             g.line(c, cx + (r - 4 * u) * cos(a).toFloat(), cy + (r - 4 * u) * sin(a).toFloat(),
                 cx + (r - 0.8f * u) * cos(a).toFloat(), cy + (r - 0.8f * u) * sin(a).toFloat(), Color.argb(170, 0, 0, 0), 1.4f * u)
         }
@@ -132,21 +111,19 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         disc(c, cx, cy, r, Color.rgb(96, 96, 100), Color.rgb(28, 28, 30))
         disc(c, cx, cy, r - 5 * u, Color.rgb(16, 16, 17), Color.rgb(52, 52, 55))
         val inner = r - (if (down) 9f else 7f) * u
-        shade.shader = RadialGradient(cx - inner * 0.3f, cy - inner * 0.45f, inner * 1.5f,
-            if (down) Color.rgb(96, 96, 100) else Color.rgb(142, 142, 147), Color.rgb(38, 38, 41), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, inner, shade)
+        c.circle(cx, cy, inner, Gradient.Radial(cx - inner * 0.3f, cy - inner * 0.45f, inner * 1.5f,
+            if (down) Color.rgb(96, 96, 100) else Color.rgb(142, 142, 147), Color.rgb(38, 38, 41)))
     }
 
     private fun drawMainDial(c: Canvas) {
         g.box(c, dial.left - 2 * u, dial.top - 2 * u, dial.right + 2 * u, dial.bottom + 3 * u, Color.rgb(6, 6, 7), 6 * u)
-        shade.shader = LinearGradient(dial.left, 0f, dial.right, 0f,
-            intArrayOf(Color.rgb(16, 16, 17), Color.rgb(84, 84, 88), Color.rgb(16, 16, 17)), null, Shader.TileMode.CLAMP)
-        c.drawRoundRect(dial, 5 * u, 5 * u, shade)
+        c.rect(dial.left, dial.top, dial.right, dial.bottom, 5 * u, Gradient.Linear(dial.left, 0f, dial.right, 0f,
+            intArrayOf(Color.rgb(16, 16, 17), Color.rgb(84, 84, 88), Color.rgb(16, 16, 17))))
         // Ridges of a cylinder seen from the front: they get closer towards the edges.
         val r = dial.width() / 2
         val count = 40
         for (i in 0 until count) {
-            val a = (i + dialPhase) * 2 * Math.PI / count
+            val a = (i + dialPhase) * 2 * PI / count
             if (cos(a) <= 0.05) continue
             val x = dial.centerX() + r * sin(a).toFloat() * 0.98f
             g.line(c, x, dial.top + 3 * u, x, dial.bottom - 3 * u, Color.argb(210, 0, 0, 0), (2.6f * cos(a).toFloat() + 0.4f) * u)
@@ -156,11 +133,10 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
     private fun drawWheel(c: Canvas) {
         val cx = wheel.centerX(); val cy = wheel.centerY(); val r = wheel.width() / 2
         disc(c, cx, cy + 1.5f * u, r + 2.5f * u, Color.BLACK, Color.rgb(8, 8, 9))
-        shade.shader = SweepGradient(cx, cy, intArrayOf(
-            Color.rgb(38, 38, 40), Color.rgb(24, 24, 26), Color.rgb(40, 40, 43), Color.rgb(86, 86, 91), Color.rgb(38, 38, 40)), null)
-        c.drawCircle(cx, cy, r, shade)
+        c.circle(cx, cy, r, Gradient.Sweep(cx, cy, intArrayOf(
+            Color.rgb(38, 38, 40), Color.rgb(24, 24, 26), Color.rgb(40, 40, 43), Color.rgb(86, 86, 91), Color.rgb(38, 38, 40))))
         for (i in 0 until 48) {
-            val a = Math.toRadians((i * 7.5f + wheelPhase).toDouble())
+            val a = (i * 7.5f + wheelPhase) * PI / 180
             g.line(c, cx + (r - 7 * u) * cos(a).toFloat(), cy + (r - 7 * u) * sin(a).toFloat(),
                 cx + (r - 2 * u) * cos(a).toFloat(), cy + (r - 2 * u) * sin(a).toFloat(), Color.argb(150, 0, 0, 0), 1.6f * u)
         }
@@ -195,22 +171,15 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
 
     // ------------------------------------------------------------------ gestures
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                val i = e.actionIndex
-                down(e.getPointerId(i), e.getX(i), e.getY(i))
-            }
-            MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) move(e.getPointerId(i), e.getX(i), e.getY(i))
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                val i = e.actionIndex
-                up(e.getPointerId(i), e.getX(i), e.getY(i), false)
-            }
-            MotionEvent.ACTION_CANCEL -> for (i in 0 until e.pointerCount) up(e.getPointerId(i), e.getX(i), e.getY(i), true)
+    override fun touch(e: Touch) {
+        val p = e.pointers.getOrNull(e.index) ?: return
+        when (e.type) {
+            Touch.Type.DOWN, Touch.Type.POINTER_DOWN -> down(p.id, p.x, p.y)
+            Touch.Type.MOVE -> for (q in e.pointers) move(q.id, q.x, q.y)
+            Touch.Type.UP, Touch.Type.POINTER_UP -> up(p.id, p.x, p.y, false)
+            Touch.Type.CANCEL -> for (q in e.pointers) up(q.id, q.x, q.y, true)
         }
         invalidate()
-        return true
     }
 
     private fun near(r: RectF, x: Float, y: Float, slack: Float) = hypot(x - r.centerX(), y - r.centerY()) <= r.width() / 2 + slack
@@ -235,7 +204,7 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
 
     private fun press(id: Int, b: Btn) { held[id] = b; listener.onButton(b, true) }
 
-    private fun angle(x: Float, y: Float) = Math.toDegrees(atan2(y - wheel.centerY(), x - wheel.centerX()).toDouble()).toFloat()
+    private fun angle(x: Float, y: Float) = (atan2(y - wheel.centerY(), x - wheel.centerX()) * 180 / PI).toFloat()
 
     private fun move(id: Int, x: Float, y: Float) {
         when (id) {
@@ -284,5 +253,5 @@ class GripView(ctx: Context, private val listener: Listener) : View(ctx) {
         held.remove(id)?.let { listener.onButton(it, false) }
     }
 
-    private companion object { const val DETENT = 18f }
+    private companion object { const val DETENT = 18f; const val GRAIN = 96 }
 }

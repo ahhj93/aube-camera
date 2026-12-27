@@ -1,20 +1,12 @@
 package app.aube.camera.ui
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.view.MotionEvent
-import app.aube.camera.R
+import app.aube.camera.Str
 import app.aube.camera.Row
 import app.aube.camera.Tab
 import kotlin.math.abs
 
 /** Menus with colored tabs, driven by touch as well as by the dials. */
-@SuppressLint("ViewConstructor")
-class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () -> Unit) : LcdView(ctx) {
+class MenuView(private val tabs: List<Tab>, private val close: () -> Unit) : LcdView() {
     private var tab = 0
     private var page = 0
     private var row = 0
@@ -125,7 +117,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
     // ------------------------------------------------------------------ drawing
 
     override fun render(c: Canvas) {
-        c.drawColor(Color.rgb(14, 14, 16))
+        g.box(c, 0f, 0f, w, h, Color.rgb(14, 14, 16))
         if (option >= 0) drawOptions(c) else drawRows(c)
         drawFooter(c)
         confirm?.let { drawConfirm(c, it) }
@@ -152,7 +144,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
             g.text(c, "${i + 1}", x, 58 * u, 15 * u, if (i == page) C.WHITE else C.GREY, bold = true)
             hit(x - 19 * u, 44 * u, x + 19 * u, 73 * u) { note = null; page = i; row = 0; invalidate() }
         }
-        g.text(c, "${t.name} ${page + 1}", w - 16 * u, 58 * u, 13 * u, C.GREY, Paint.Align.RIGHT, bold = true)
+        g.text(c, "${t.name} ${page + 1}", w - 16 * u, 58 * u, 13 * u, C.GREY, Align.RIGHT, bold = true)
 
         rows.forEachIndexed { i, x ->
             val y = top + i * rowH
@@ -161,13 +153,13 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
             if (i == row) { g.box(c, r, Color.rgb(44, 44, 49), 3 * u); g.frame(c, r, t.color, 2 * u, 3 * u) }
             else g.line(c, 14 * u, y + rowH, w - 14 * u, y + rowH, Color.rgb(34, 34, 38), 1 * u)
             val cy = y + rowH / 2
-            g.text(c, x.title, 22 * u, cy, 17 * u, if (blocked) C.DIM else C.WHITE, Paint.Align.LEFT, maxW = w * 0.5f)
+            g.text(c, x.title, 22 * u, cy, 17 * u, if (blocked) C.DIM else C.WHITE, Align.LEFT, maxW = w * 0.5f)
             val value = when (x) {
                 is Row.Choice -> x.setting.current?.label.orEmpty()
                 is Row.Info -> x.value()
                 is Row.Action -> ""
             }
-            g.text(c, value, w - 22 * u, cy, 16 * u, if (blocked) C.DIM else C.WHITE, Paint.Align.RIGHT, bold = true, maxW = w * 0.42f)
+            g.text(c, value, w - 22 * u, cy, 16 * u, if (blocked) C.DIM else C.WHITE, Align.RIGHT, bold = true, maxW = w * 0.42f)
             hit(r) { row = i; set(); invalidate() }
         }
     }
@@ -179,7 +171,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         clampScroll(list.size)
         val head = 40 * u
         c.save()
-        c.clipRect(0f, head, w, h - 40 * u)
+        c.clip(0f, head, w, h - 40 * u)
         val now = st.get()
         list.forEachIndexed { i, o ->
             val y = head + 4 * u + (i - scroll) * rowH
@@ -190,15 +182,15 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
             val cy = r.centerY()
             if (i == now) g.triangle(c, 40 * u, cy, 11 * u, 0f, C.ORANGE)
             if (o.icon != null) Icons.draw(c, o.icon, 70 * u, cy, 23 * u, col)
-            g.text(c, o.label, if (o.icon != null) 94 * u else 58 * u, cy, 17 * u, col, Paint.Align.LEFT, bold = i == option, maxW = w - 150 * u)
+            g.text(c, o.label, if (o.icon != null) 94 * u else 58 * u, cy, 17 * u, col, Align.LEFT, bold = i == option, maxW = w - 150 * u)
             hit(r.left, maxOf(r.top, head), r.right, minOf(r.bottom, h - 40 * u)) {
-                if (o.enabled) { option = i; set() } else note = context.getString(R.string.unsupported)
+                if (o.enabled) { option = i; set() } else note = Str.UNSUPPORTED()
                 invalidate()
             }
         }
         c.restore()
         g.box(c, 0f, 0f, w, head, color)
-        g.text(c, st.title, 18 * u, head / 2, 18 * u, align = Paint.Align.LEFT, bold = true)
+        g.text(c, st.title, 18 * u, head / 2, 18 * u, align = Align.LEFT, bold = true)
         val visible = listHeight() / rowH
         if (list.size > visible) {
             val track = h - 40 * u - head - 8 * u
@@ -211,9 +203,9 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
     private fun drawFooter(c: Canvas) {
         val y = h - 18 * u
         g.box(c, 0f, h - 38 * u, w, h, Color.rgb(24, 24, 27))
-        note?.let { g.text(c, it, 18 * u, y, 14 * u, C.ORANGE, Paint.Align.LEFT, maxW = w - 220 * u) }
+        note?.let { g.text(c, it, 18 * u, y, 14 * u, C.ORANGE, Align.LEFT, maxW = w - 220 * u) }
         val set = option >= 0
-        key(c, w - 98 * u, y, "SET", context.getString(if (set) R.string.ok else R.string.select)) { set(); invalidate() }
+        key(c, w - 98 * u, y, "SET", (if (set) Str.OK else Str.SELECT)()) { set(); invalidate() }
         key(c, w - 200 * u, y, "MENU", "↩") { back() }
     }
 
@@ -221,7 +213,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         r.set(x, y - 10 * u, x + 38 * u, y + 10 * u)
         g.box(c, r, C.WHITE, 3 * u)
         g.text(c, name, r.centerX(), y, 12 * u, Color.BLACK, bold = true)
-        g.text(c, label, x + 44 * u, y, 14 * u, align = Paint.Align.LEFT)
+        g.text(c, label, x + 44 * u, y, 14 * u, align = Align.LEFT)
         hit(x - 4 * u, h - 38 * u, x + 92 * u, h, action)
     }
 
@@ -233,7 +225,7 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
         g.frame(c, r, C.GREY, 1 * u, 6 * u)
         g.text(c, a.title, w / 2, h * 0.36f, 18 * u, bold = true)
         g.text(c, a.confirm.orEmpty(), w / 2, h * 0.46f, 15 * u, C.GREY, maxW = w * 0.66f)
-        for ((i, label) in listOf(context.getString(R.string.cancel), context.getString(R.string.ok)).withIndex()) {
+        for ((i, label) in listOf(Str.CANCEL(), Str.OK()).withIndex()) {
             val on = confirmYes == (i == 1)
             val l = w * (if (i == 0) 0.2f else 0.52f)
             r.set(l, h * 0.55f, l + w * 0.28f, h * 0.66f)
@@ -251,21 +243,20 @@ class MenuView(ctx: Context, private val tabs: List<Tab>, private val close: () 
     private var lastY = 0f
     private var moved = false
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; lastY = e.y; moved = false }
-            MotionEvent.ACTION_MOVE -> {
+    override fun touch(e: Touch) {
+        when (e.type) {
+            Touch.Type.DOWN -> { downX = e.x; downY = e.y; lastY = e.y; moved = false }
+            Touch.Type.MOVE -> {
                 if (abs(e.y - downY) > 10 * u || abs(e.x - downX) > 10 * u) moved = true
                 if (moved && option >= 0) { scroll += (lastY - e.y) / rowH; invalidate() }
                 lastY = e.y
             }
-            MotionEvent.ACTION_UP -> {
+            Touch.Type.UP -> {
                 val dx = e.x - downX
                 if (!moved) tap(e.x, e.y)
                 else if (option < 0 && confirm == null && abs(dx) > 60 * u) { movePage(if (dx < 0) 1 else -1); invalidate() }
             }
+            else -> {}
         }
-        return true
     }
 }

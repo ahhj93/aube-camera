@@ -1,12 +1,13 @@
 package app.aube.camera
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import app.aube.camera.ui.Path
 import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class LogicTest {
     private val ns = 100_000L..500_000_000L
@@ -44,7 +45,7 @@ class LogicTest {
             val scene = 0.18 / 2e9 // 18% grey for a product of 2e9
             var p = start
             repeat(25) { p = Expo.step(p, Expo.meterEv((p * scene).coerceAtMost(1.0)), target) }
-            assertTrue("target $target from $start", abs(log2(p / 2e9) - target) < 0.1)
+            assertTrue(abs(log2(p / 2e9) - target) < 0.1, "target $target from $start")
         }
     }
 
@@ -94,8 +95,8 @@ class LogicTest {
         val m = doubleArrayOf(0.8, -0.3, -0.1, -0.4, 1.3, 0.1, 0.0, 0.15, 0.6)
         val warm = ColorMath.gains(3000, m, 5003, null, 0)
         val cool = ColorMath.gains(9000, m, 5003, null, 0)
-        assertTrue("a high setting warms the image: more red", cool[0] > warm[0])
-        assertTrue("and less blue", cool[2] < warm[2])
+        assertTrue(cool[0] > warm[0], "a high setting warms the image: more red")
+        assertTrue(cool[2] < warm[2], "and less blue")
         for (k in 2500..10000 step 100) assertTrue(ColorMath.gains(k, m, 5003, null, 0).all { it in 1.0..8.0 })
         val (x, y) = ColorMath.chromaticity(6504)
         assertEquals(0.3127, x, 0.001); assertEquals(0.3290, y, 0.002)

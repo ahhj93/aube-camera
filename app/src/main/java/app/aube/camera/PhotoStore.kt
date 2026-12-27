@@ -12,24 +12,13 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.provider.MediaStore
+import app.aube.camera.ui.AndroidImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlin.math.max
-
-class SavedPhoto(val uri: Uri, val name: String, val bytes: ByteArray)
-
-class Photo(val id: Long, val uri: Uri, val name: String, val takenMs: Long, val size: Long) {
-    var hasRaw = false
-}
-
-/** EXIF data shown on the playback screen. */
-class PhotoInfo(
-    val speed: String?, val aperture: String?, val iso: String?, val ev: String?, val focal: String?,
-    val width: Int, val height: Int,
-)
 
 /** Photos stored in DCIM/Aube, with continuous numbering from IMG_0001 to IMG_9999. */
 @Suppress("DEPRECATION") // DATA and getExternalStoragePublicDirectory are the only way before Android 10
@@ -52,8 +41,8 @@ object PhotoStore {
 
     fun saveJpeg(ctx: Context, bytes: ByteArray, number: Int): SavedPhoto {
         val name = name(number, "JPG")
-        val uri = write(ctx, name, "image/jpeg") { it.write(bytes) }
-        return SavedPhoto(uri, name, bytes)
+        write(ctx, name, "image/jpeg") { it.write(bytes) }
+        return SavedPhoto(name) { max -> decode(bytes, max)?.let(::AndroidImage) }
     }
 
     fun saveDng(ctx: Context, number: Int, writer: (OutputStream) -> Unit) {
@@ -102,22 +91,27 @@ object PhotoStore {
         )
         val (where, arg) = if (scoped) "${MediaStore.Images.Media.RELATIVE_PATH} = ?" to "DCIM/$FOLDER/"
         else "${MediaStore.Images.Media.DATA} LIKE ?" to "${dir.path}/%"
-        val all = ArrayList<Photo>()
+        class Entry(val id: Long, val name: String, val taken: Long, val size: Long)
+
+        val all = ArrayList<Entry>()
         ctx.contentResolver.query(m, cols, where, arrayOf(arg), "${MediaStore.Images.Media._ID} ASC")?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 val taken = c.getLong(2).takeIf { it > 0 } ?: (c.getLong(4) * 1000)
-                all += Photo(id, ContentUris.withAppendedId(m, id), c.getString(1) ?: "?", taken, c.getLong(3))
+                all += Entry(id, c.getString(1) ?: "?", taken, c.getLong(3))
             }
         }
         val raws = all.filter { it.name.endsWith(".DNG", true) }.map { it.name.substringBeforeLast('.') }.toSet()
-        return all.filter { it.name.endsWith(".JPG", true) }.onEach { it.hasRaw = it.name.substringBeforeLast('.') in raws }
+        return all.filter { it.name.endsWith(".JPG", true) }
+            .map { Photo("${it.id}", it.name, it.taken, it.size, hasRaw = it.name.substringBeforeLast('.') in raws) }
     }
+
+    fun uri(p: Photo): Uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, p.id.toLong())
 
     /** Deletes the photo and its RAW file, if any. Returns false if Android refuses. */
     fun delete(ctx: Context, p: Photo): Boolean = try {
         val cr = ctx.contentResolver
-        val ok = cr.delete(p.uri, null, null) > 0
+        val ok = cr.delete(uri(p), null, null) > 0
         if (ok && p.hasRaw) {
             val dng = p.name.substringBeforeLast('.') + ".DNG"
             val (where, args) = if (scoped)
@@ -174,15 +168,13 @@ object PhotoStore {
                 if (f > 0) apertureLabel(f.toFloat()) else null,
                 if (iso > 0) "$iso" else null,
                 e.getAttribute(ExifInterface.TAG_EXPOSURE_BIAS_VALUE)?.let { Stops.evLabel(Math.round(d(ExifInterface.TAG_EXPOSURE_BIAS_VALUE) * 3).toInt()) },
-                if (focal > 0) "%.1f mm".format(focal) else null,
+                if (focal > 0) "${decimal(focal)} mm" else null,
                 if (rotated) h else w, if (rotated) w else h,
             )
         }
     } catch (e: Exception) {
         null
     }
-
-    fun apertureLabel(f: Float): String = if (f <= 0) "F--" else "F" + "%.1f".format(java.util.Locale.US, f).removeSuffix(".0")
 
     /** Estimated number of remaining shots. */
     fun remaining(width: Int, height: Int, raw: Boolean): Int = try {

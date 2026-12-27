@@ -1,27 +1,21 @@
 package app.aube.camera.ui
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.view.MotionEvent
-import android.view.ScaleGestureDetector
 import app.aube.camera.AfUi
 import app.aube.camera.Grid
 import app.aube.camera.Param
-import app.aube.camera.R
 import app.aube.camera.Setting
 import app.aube.camera.ShootMode
 import app.aube.camera.Wb
+import app.aube.camera.decimal
+import app.aube.camera.nowMs
+import app.aube.camera.Str
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Everything shown in live view. Filled in by the activity, drawn by [HudView]. */
@@ -62,7 +56,7 @@ class HudState {
     var loupe = false
     var histogram: Array<IntArray>? = null
     var rgb = false
-    var peaking: Bitmap? = null
+    var peaking: Image? = null
     var level = false
     var roll = 0f
     var pitch = 0f
@@ -80,13 +74,12 @@ class HudState {
     var message: String? = null
     var countdown = 0
     var shooting = false
-    var review: Bitmap? = null
+    var review: Image? = null
     var reviewName = ""
     val items get() = left + right
 }
 
-@SuppressLint("ViewConstructor")
-class HudView(ctx: Context, val s: HudState, private val listener: Listener) : LcdView(ctx) {
+class HudView(val s: HudState, private val listener: Listener) : LcdView() {
     interface Listener {
         fun onImageTap(x: Float, y: Float)
         fun onZoom(factor: Float)
@@ -106,15 +99,14 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
     val image = RectF()
     private val r = RectF()
     private val path = Path()
-    private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     private val barH get() = 40 * u
     private val stripTop get() = h - 96 * u
 
     override fun render(c: Canvas) {
         s.review?.let { drawReview(c, it); return }
-        if (s.shooting) { c.drawColor(Color.BLACK); return }
-        s.peaking?.let { c.drawBitmap(it, null, image, bmpPaint) }
+        if (s.shooting) { g.box(c, 0f, 0f, w, h, Color.BLACK); return }
+        s.peaking?.let { g.image(c, it, image) }
         if (s.quick < 0) {
             drawGrid(c)
             if (s.info == 1 && s.level) drawLevel(c)
@@ -133,7 +125,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
             if (s.selected != null) drawRuler(c)
         }
         if (s.countdown > 0) {
-            c.drawCircle(w / 2, h / 2, 54 * u, g.fill.apply { shader = null; color = Color.argb(130, 0, 0, 0) })
+            c.circle(w / 2, h / 2, 54 * u, Color.argb(130, 0, 0, 0))
             g.text(c, "${s.countdown}", w / 2, h / 2, 74 * u, C.ORANGE, bold = true)
         }
         s.message?.let { drawMessage(c, it) }
@@ -198,7 +190,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.line(c, cx + 14 * u, cy, cx + half, cy, if (ok) C.GREEN else C.RED, 2.6f * u)
         if (!okPitch) g.line(c, cx - 26 * u, cy + dy, cx + 26 * u, cy + dy, C.RED, 1.6f * u)
         c.restore()
-        c.drawCircle(cx, cy, 2.4f * u, g.fill.apply { shader = null; this.color = if (ok && okPitch) C.GREEN else C.WHITE })
+        c.circle(cx, cy, 2.4f * u, if (ok && okPitch) C.GREEN else C.WHITE)
     }
 
     // ------------------------------------------------------------------ informations
@@ -213,7 +205,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.text(c, "[ ${if (s.remaining > 9999) 9999 else s.remaining} ]", 88 * u, y, 15 * u, shadow = true)
         Icons.draw(c, Ic.BURST, 130 * u, y, 15 * u, C.WHITE)
         g.text(c, "${s.buffer}", 149 * u, y, 15 * u, shadow = true)
-        if (s.zoom > 1.01f) g.text(c, "%.1f×".format(s.zoom), 184 * u, y, 15 * u, C.WHITE, bold = true, shadow = true)
+        if (s.zoom > 1.01f) g.text(c, decimal(s.zoom.toDouble()) + "×", 184 * u, y, 15 * u, C.WHITE, bold = true, shadow = true)
 
         // Battery
         val bx = w - 40 * u
@@ -322,7 +314,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         for (i in v.indices) path.lineTo(x + hw * i / (v.size - 1), y + hh - hh * 0.92f * min(1f, v[i].toFloat() / top))
         path.lineTo(x + hw, y + hh)
         path.close()
-        c.drawPath(path, g.fill.apply { shader = null; this.color = color })
+        c.fill(path, color)
     }
 
     // ------------------------------------------------------------------ exposure bar
@@ -333,7 +325,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         val bottom = h - 4 * u
         val cy = (top + bottom) / 2
         val editable = s.mode != ShootMode.AUTO
-        val blink = s.outOfRange && System.currentTimeMillis() / 400 % 2 == 0L
+        val blink = s.outOfRange && nowMs() / 400 % 2 == 0L
 
         // Relative widths, with room on the left for the AE lock symbol.
         val start = 28 * u
@@ -400,20 +392,15 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
     /** Main dial: the top of a wheel. Rear dial: a full disc. */
     private fun dialIcon(c: Canvas, cx: Float, cy: Float, main: Boolean, rad: Float) {
         if (main) {
-            r.set(cx - rad, cy - rad * 0.45f, cx + rad, cy + rad * 1.55f)
-            g.stroke.strokeCap = Paint.Cap.BUTT
-            g.stroke.color = C.ORANGE
-            g.stroke.strokeWidth = rad * 0.55f
-            c.drawArc(r, 205f, 130f, false, g.stroke)
-            g.stroke.strokeCap = Paint.Cap.ROUND
+            c.arc(cx - rad, cy - rad * 0.45f, cx + rad, cy + rad * 1.55f, 205f, 130f, C.ORANGE, rad * 0.55f, butt = true)
             return
         }
-        c.drawCircle(cx, cy, rad * 0.82f, g.fill.apply { shader = null; color = C.ORANGE })
+        c.circle(cx, cy, rad * 0.82f, C.ORANGE)
         for (i in 0 until 12) {
-            val a = i * Math.PI / 6
-            c.drawCircle(cx + rad * 0.84f * cos(a).toFloat(), cy + rad * 0.84f * sin(a).toFloat(), rad * 0.17f, g.fill)
+            val a = i * PI / 6
+            c.circle(cx + rad * 0.84f * cos(a).toFloat(), cy + rad * 0.84f * sin(a).toFloat(), rad * 0.17f, C.ORANGE)
         }
-        c.drawCircle(cx, cy, rad * 0.5f, g.stroke.apply { color = Color.argb(130, 90, 40, 0); strokeWidth = 1 * u })
+        c.arc(cx - rad * 0.5f, cy - rad * 0.5f, cx + rad * 0.5f, cy + rad * 0.5f, 0f, 360f, Color.argb(130, 90, 40, 0), 1 * u)
     }
 
     /** "-3..2..1..0..1..2..3+" and its marker underneath. */
@@ -459,7 +446,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
 
         // Values scroll between the arrows, never underneath.
         c.save()
-        c.clipRect(left + arrow, top, right - arrow, bottom)
+        c.clip(left + arrow, top, right - arrow, bottom)
         val gap = rulerGap()
         for (i in s.ruler.indices) {
             val x = w / 2 + (i - s.rulerIndex) * gap - rulerDrag
@@ -498,12 +485,12 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.box(c, 0f, top, w, h, Color.argb(225, 16, 16, 18))
         g.line(c, 0f, top, w, top, C.ORANGE, 1.4f * u)
         val blocked = st.blocked()
-        g.text(c, st.title, 14 * u, top + 16 * u, 13 * u, C.GREY, Paint.Align.LEFT)
-        val titleW = g.width(st.title, 13 * u)
+        g.text(c, st.title, 14 * u, top + 16 * u, 13 * u, C.GREY, Align.LEFT)
+        val titleW = g.width(c, st.title, 13 * u)
         val opts = st.options()
         val sel = st.get()
         g.text(c, blocked ?: opts.getOrNull(sel)?.label.orEmpty(), 26 * u + titleW, top + 16 * u, 15 * u,
-            if (blocked != null) C.DIM else C.WHITE, Paint.Align.LEFT, bold = true, maxW = w - titleW - 40 * u)
+            if (blocked != null) C.DIM else C.WHITE, Align.LEFT, bold = true, maxW = w - titleW - 40 * u)
         if (blocked != null) return
         val slider = s.kelvinActive
         val area = if (slider) w * 0.62f else w
@@ -519,7 +506,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
             if (o.icon != null && o.icon != Ic.FLIP) Icons.draw(c, o.icon, r.centerX(), r.centerY(), min(28 * u, cw * 0.62f), color)
             else lines(c, o.short, r, color, 15 * u)
             hit(x, y - 4 * u, x + cw, h) {
-                if (o.enabled) listener.onQuickOption(i) else listener.onUnavailable(context.getString(R.string.unsupported_option, o.name))
+                if (o.enabled) listener.onQuickOption(i) else listener.onUnavailable(Str.UNSUPPORTED_OPTION(o.name))
             }
             x += cw
         }
@@ -535,7 +522,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
                 g.box(c, kelvinL + (kelvinR - kelvinL) * f, sy - 3 * u, kelvinL + (kelvinR - kelvinL) * (f + 0.026f), sy + 3 * u,
                     Color.rgb((90 + 165 * f).toInt(), (150 + 30 * f).toInt(), (255 - 175 * f).toInt()))
             }
-            c.drawCircle(kx, sy, 8 * u, g.fill.apply { shader = null; color = C.WHITE })
+            c.circle(kx, sy, 8 * u, C.WHITE)
             g.text(c, "${s.kelvin} K", (kelvinL + kelvinR) / 2, y + 8 * u, 18 * u, C.ORANGE, bold = true)
         }
     }
@@ -544,7 +531,7 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
 
     private fun drawMessage(c: Canvas, m: String) {
         val size = 15 * u
-        val tw = min(g.width(m, size), w - 60 * u)
+        val tw = min(g.width(c, m, size), w - 60 * u)
         val y = h * 0.62f
         r.set(w / 2 - tw / 2 - 16 * u, y - 16 * u, w / 2 + tw / 2 + 16 * u, y + 16 * u)
         g.box(c, r, Color.argb(215, 20, 20, 22), 4 * u)
@@ -552,12 +539,12 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
         g.text(c, m, w / 2, y, size, maxW = w - 60 * u)
     }
 
-    private fun drawReview(c: Canvas, b: Bitmap) {
-        c.drawColor(Color.BLACK)
+    private fun drawReview(c: Canvas, b: Image) {
+        g.box(c, 0f, 0f, w, h, Color.BLACK)
         val k = min(w / b.width, h / b.height)
         r.set(w / 2 - b.width * k / 2, h / 2 - b.height * k / 2, w / 2 + b.width * k / 2, h / 2 + b.height * k / 2)
-        c.drawBitmap(b, null, r, bmpPaint)
-        g.text(c, s.reviewName, w - 12 * u, 18 * u, 15 * u, align = Paint.Align.RIGHT, shadow = true)
+        g.image(c, b, r)
+        g.text(c, s.reviewName, w - 12 * u, 18 * u, 15 * u, align = Align.RIGHT, shadow = true)
         hit(0f, 0f, w, h) { listener.onReviewDismiss() }
     }
 
@@ -575,46 +562,43 @@ class HudView(ctx: Context, val s: HudState, private val listener: Listener) : L
     private var kelvinL = 0f
     private var kelvinR = 0f
 
-    private val pinch = ScaleGestureDetector(ctx, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-        override fun onScale(d: ScaleGestureDetector): Boolean { listener.onZoom(d.scaleFactor); moved = true; return true }
-    })
+    private val pinch = Pinch { factor, _, _ -> listener.onZoom(factor); moved = true }
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (s.quick < 0 && s.review == null) pinch.onTouchEvent(e)
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
+    override fun touch(e: Touch) {
+        if (s.quick < 0 && s.review == null) pinch.touch(e)
+        when (e.type) {
+            Touch.Type.DOWN -> {
                 downX = e.x; downY = e.y; lastX = e.x; moved = false; rulerDrag = 0f
                 onRuler = s.selected != null && s.quick < 0 && s.review == null && e.y in rulerTop..rulerBottom
                 onKelvin = s.quick >= 0 && kelvinR > kelvinL && e.y > stripTop + 34 * u && e.x > kelvinL - 14 * u
                 if (onKelvin) kelvin(e.x)
             }
-            MotionEvent.ACTION_MOVE -> {
+            Touch.Type.MOVE -> {
                 if (hypot(e.x - downX, e.y - downY) > 10 * u) moved = true
                 if (onRuler) {
                     rulerDrag += lastX - e.x
                     val gap = rulerGap()
-                    val steps = (rulerDrag / gap).let { if (abs(it) >= 0.5f) Math.round(it) else 0 }
+                    val steps = (rulerDrag / gap).let { if (abs(it) >= 0.5f) it.roundToInt() else 0 }
                     if (steps != 0) { rulerDrag -= steps * gap; listener.onRuler(steps) }
                     invalidate()
                 }
                 if (onKelvin) kelvin(e.x)
                 lastX = e.x
             }
-            MotionEvent.ACTION_UP -> {
+            Touch.Type.UP -> {
                 rulerDrag = 0f
                 if (!moved && !onKelvin && !tap(e.x, e.y) && image.contains(e.x, e.y)) {
                     listener.onImageTap((e.x - image.left) / image.width(), (e.y - image.top) / image.height())
                 }
                 invalidate()
             }
-            MotionEvent.ACTION_CANCEL -> { rulerDrag = 0f; invalidate() }
+            Touch.Type.CANCEL -> { rulerDrag = 0f; invalidate() }
+            else -> {}
         }
-        return true
     }
 
     private fun kelvin(x: Float) {
         val t = ((x - kelvinL) / (kelvinR - kelvinL)).coerceIn(0f, 1f)
-        listener.onKelvin(2500 + Math.round(t * 75) * 100)
+        listener.onKelvin(2500 + (t * 75).roundToInt() * 100)
     }
 }

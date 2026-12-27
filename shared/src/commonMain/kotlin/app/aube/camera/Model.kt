@@ -1,18 +1,17 @@
 package app.aube.camera
 
-import android.content.SharedPreferences
+import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-/** [title] and [help] are string resources. */
-enum class ShootMode(val label: String, val title: Int, val help: Int, val needsManual: Boolean) {
-    AUTO("A+", R.string.mode_auto, R.string.mode_auto_help, false),
-    FV("Fv", R.string.mode_fv, R.string.mode_fv_help, true),
-    P("P", R.string.mode_p, R.string.mode_p_help, false),
-    TV("Tv", R.string.mode_tv, R.string.mode_tv_help, true),
-    M("M", R.string.mode_m, R.string.mode_m_help, true),
+enum class ShootMode(val label: String, val title: Str, val help: Str, val needsManual: Boolean) {
+    AUTO("A+", Str.MODE_AUTO, Str.MODE_AUTO_HELP, false),
+    FV("Fv", Str.MODE_FV, Str.MODE_FV_HELP, true),
+    P("P", Str.MODE_P, Str.MODE_P_HELP, false),
+    TV("Tv", Str.MODE_TV, Str.MODE_TV_HELP, true),
+    M("M", Str.MODE_M, Str.MODE_M_HELP, true),
 }
 
 enum class Drive { SINGLE, BURST, TIMER10, TIMER2 }
@@ -71,7 +70,7 @@ object Stops {
 }
 
 /** Persistent settings. Values are cached in memory because the display reads them on every frame. */
-class Settings(private val sp: SharedPreferences) {
+class Settings(private val store: Store) {
     var mode by enumPref("mode", ShootMode.P)
     var drive by enumPref("drive", Drive.SINGLE)
     var afOp by enumPref("afOp", AfOp.ONE_SHOT)
@@ -133,14 +132,14 @@ class Settings(private val sp: SharedPreferences) {
     }
 
     private inline fun <reified E : Enum<E>> enumPref(key: String, def: E): ReadWriteProperty<Any?, E> =
-        Cached(enumValues<E>().firstOrNull { it.name == sp.getString(key, null) } ?: def) {
-            sp.edit().putString(key, it.name).apply()
+        Cached(enumValues<E>().firstOrNull { it.name == store.string(key, "") } ?: def) {
+            store.put(key, it.name)
         }
 
-    private fun intPref(key: String, def: Int) = Cached(sp.getInt(key, def)) { sp.edit().putInt(key, it).apply() }
-    private fun longPref(key: String, def: Long) = Cached(sp.getLong(key, def)) { sp.edit().putLong(key, it).apply() }
-    private fun boolPref(key: String, def: Boolean) = Cached(sp.getBoolean(key, def)) { sp.edit().putBoolean(key, it).apply() }
-    private fun stringPref(key: String, def: String) = Cached(sp.getString(key, def) ?: def) { sp.edit().putString(key, it).apply() }
+    private fun intPref(key: String, def: Int) = Cached(store.int(key, def)) { store.put(key, it) }
+    private fun longPref(key: String, def: Long) = Cached(store.long(key, def)) { store.put(key, it) }
+    private fun boolPref(key: String, def: Boolean) = Cached(store.bool(key, def)) { store.put(key, it) }
+    private fun stringPref(key: String, def: String) = Cached(store.string(key, def)) { store.put(key, it) }
 
     private class Cached<T>(@Volatile private var v: T, private val save: (T) -> Unit) : ReadWriteProperty<Any?, T> {
         override fun getValue(thisRef: Any?, property: KProperty<*>): T = v

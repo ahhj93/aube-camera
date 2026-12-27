@@ -1,23 +1,12 @@
 package app.aube.camera.ui
 
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.RectF
-import android.view.View
-
-/** Base of the screens shown on the "LCD": height-based unit, and touch areas declared while drawing. */
-abstract class LcdView(ctx: Context) : View(ctx) {
+/** Base of the screens shown on the "LCD": touch areas are declared while drawing. */
+abstract class LcdView : Panel() {
     private class Hit(val r: RectF, val action: () -> Unit)
 
-    protected val g = Gfx()
-    protected var u = 1f
-    protected val w get() = width.toFloat()
-    protected val h get() = height.toFloat()
     private val hits = ArrayList<Hit>()
 
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { u = h / 360f }
-
-    final override fun onDraw(c: Canvas) {
+    final override fun draw(c: Canvas) {
         hits.clear()
         render(c)
     }
