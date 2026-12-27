@@ -76,7 +76,8 @@ feat(storage)!: move photos to DCIM/100AUBE
 ## Releasing (maintainers)
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, and merge to `main`.
-2. Open Actions → Release → Run workflow. It builds, signs and publishes the APK, and creates the tag.
+2. Open Actions → Release → Run workflow. It builds and signs the APK, builds the unsigned iPhone app with the same
+   version on a Mac, then creates the tag and publishes both files. If either app fails, nothing is published.
 
 The workflow needs a repository secret named `SIGNING_KEYSTORE`, holding the signing keystore encoded in Base64.
 Every release must be signed with the same key, or phones refuse the update. Never commit the keystore.

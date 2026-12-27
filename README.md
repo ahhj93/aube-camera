@@ -71,9 +71,15 @@ Photos and RAW files are saved as `IMG_0001.JPG` and `IMG_0001.DNG` in `DCIM/Aub
 
 ### iPhone
 
-The iPhone app is experimental and not on the App Store. With a Mac, open `ios/Aube.xcodeproj` in Xcode 26, choose
-your Apple account under **Signing & Capabilities**, and run it on the phone. With a free Apple account, the app must be
-installed again every 7 days. Photos go to the iPhone's photo library.
+The iPhone app is experimental and not on the App Store. An iPhone only opens it once it is signed with your own Apple
+account:
+
+- **From a release (1.2.0 or later):** download `Aube-<version>-unsigned.ipa`, then sign and install it with a tool such
+  as Sideloadly or AltStore, from a Windows PC or a Mac.
+- **From the source:** on a Mac, open `ios/Aube.xcodeproj` in Xcode 26, choose your Apple account under
+  **Signing & Capabilities**, and run it on the phone.
+
+With a free Apple account, the app must be installed again every 7 days. Photos go to the iPhone's photo library.
 
 Picture Styles are not available on iPhone yet, and manual focus shows a relative scale instead of distances.
 

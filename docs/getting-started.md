@@ -21,14 +21,23 @@ Photos are saved in `DCIM/Aube` with names such as `IMG_0001.JPG`. RAW files use
 ## iPhone
 
 The iPhone app needs iOS 15 or newer. It is experimental: it shares the Android app's interface, but has only run in
-the simulator so far. It is not on the App Store, so installing it takes a Mac with Xcode 26:
+the simulator so far. It is not on the App Store: an iPhone only opens it once it is signed with your own Apple account.
+
+From a release (1.2.0 or later), with a Windows PC or a Mac:
+
+1. Download `Aube-<version>-unsigned.ipa` from the
+   [GitHub releases page](https://github.com/ahhj93/aube-camera/releases/latest).
+2. Sign and install it with a tool such as Sideloadly or AltStore.
+3. Allow access to the camera and to the photo library.
+
+From the source, with a Mac and Xcode 26:
 
 1. Open `ios/Aube.xcodeproj`.
 2. Under **Signing & Capabilities**, choose your Apple account and change the bundle identifier to one of your own.
 3. Connect the iPhone, select it, and press **Run**.
 4. Allow access to the camera and to the photo library.
 
-With a free Apple account, iOS stops opening the app after 7 days; run it again from Xcode to renew it.
+With a free Apple account, iOS stops opening the app after 7 days; install it again to renew it.
 
 ## First shot
 

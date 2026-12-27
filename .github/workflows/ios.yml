@@ -1,8 +1,13 @@
 name: iOS
 
-# Macs are slow and scarce, so this only runs by hand: Actions > iOS > Run workflow. Every pull request already runs the
-# shared tests and type-checks the iPhone code on Linux, see ci.yml.
+# Macs are slow and scarce, so this only runs for a release (see release.yml), or by hand: Actions > iOS > Run workflow.
+# Every pull request already runs the shared tests and type-checks the iPhone code on Linux, see ci.yml.
 on:
+  workflow_call:
+    inputs:
+      simulator:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       simulator:
@@ -14,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,13 +43,20 @@ jobs:
       - name: Build the unsigned app
         run: |
           set -o pipefail
+          # Same version as the Android app.
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)
           xcodebuild -project ios/Aube.xcodeproj -scheme Aube -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build \
+            -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$code" build \
             | grep -vE '^(    |$|Command line|User defaults|note: )' | tail -150
 
       - name: Package
         run: |
           mkdir -p Payload && cp -R build/ios/Build/Products/Release-iphoneos/Aube.app Payload/
+          for key in CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" Payload/Aube.app/Info.plist)"
+          done
           zip -qry Aube-unsigned.ipa Payload && ls -la Aube-unsigned.ipa
 
       - name: Upload the app

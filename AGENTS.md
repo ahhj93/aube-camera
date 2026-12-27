@@ -21,8 +21,8 @@ dependencies.
 ```
 
 `ANDROID_HOME` must point to an SDK with platform 35. Run the four commands before you say a change is done. Only a Mac
-can link and run the iPhone app; without one, the iOS workflow does it. It
-only starts by hand, to save macOS runners: ask the maintainer before you run it.
+can link and run the iPhone app; without one, the iOS workflow does it. To
+save macOS runners, it only starts for a release or by hand: ask the maintainer before you run it.
 
 ## Rules
 
