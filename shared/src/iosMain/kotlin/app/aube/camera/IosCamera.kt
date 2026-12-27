@@ -357,7 +357,9 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
             return
         }
         // iOS refuses to combine RAW and digital zoom: the photo is then a plain JPEG.
-        val raw = if (quality == Quality.RAW_L && c.device.videoZoomFactor == 1.0) IosCaps.bayer(photoOutput) else null
+        val zoomed = c.device.videoZoomFactor != 1.0
+        val raw = if (quality == Quality.RAW_L && !zoomed) IosCaps.bayer(photoOutput) else null
+        val noRaw = if (quality != Quality.RAW_L || raw != null) null else if (zoomed) Str.RAW_ZOOMED() else Str.RAW_NOT_SAVED("AVFoundation")
         val jpeg = mapOf<Any?, Any?>(AVVideoCodecKey to AVVideoCodecTypeJPEG)
         val settings = if (raw != null) AVCapturePhotoSettings.photoSettingsWithRawPixelFormatType(raw, jpeg) else AVCapturePhotoSettings.photoSettingsWithFormat(jpeg)
         if (IosCaps.iosAtLeast16) {
@@ -373,13 +375,13 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
         }
         if (photoOutput.supportedFlashModes.any { (it as NSNumber).longValue == flash }) settings.flashMode = flash
         if (connection.supportsVideoOrientation) connection.videoOrientation = held
-        val shot = Capture(nextNumber(), target)
+        val shot = Capture(nextNumber(), target, noRaw)
         captures += shot
         photoOutput.capturePhotoWithSettings(settings, shot)
     }
 
-    /** One photo, until its files are ready. */
-    private inner class Capture(private val number: Int, private val size: Dim) : NSObject(), AVCapturePhotoCaptureDelegateProtocol {
+    /** One photo, until its files are ready. [noRaw] says why there will be no RAW file, if one was asked for. */
+    private inner class Capture(private val number: Int, private val size: Dim, private val noRaw: String?) : NSObject(), AVCapturePhotoCaptureDelegateProtocol {
         private var jpeg: platform.Foundation.NSData? = null
         private var raw: platform.Foundation.NSData? = null
 
@@ -399,8 +401,11 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
                 main { listener?.onCameraError(Str.ERROR_CAPTURE()) }
             } else {
                 saving++
-                photos.save(number, data, raw, size) { saved ->
-                    main { if (saved != null) listener?.onSaved(saved) else listener?.onCameraError(Str.ERROR_SAVE()) }
+                photos.save(number, data, raw, size) { saved, problem ->
+                    main {
+                        if (saved != null) listener?.onSaved(saved)
+                        (problem ?: noRaw)?.let { listener?.onCameraError(it) }
+                    }
                     run { saving--; sendBuffer(); if (burst && inFlight == 0) afterCapture() }
                 }
             }

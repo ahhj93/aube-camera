@@ -46,31 +46,50 @@ class IosPhotos(private val owner: () -> UIViewController) : PhotoLibrary {
 
     // ------------------------------------------------------------------ writing
 
-    /** Saves a photo, shaped to [size] if needed, then passes it on, or null if it failed. Any thread. */
-    fun save(number: Int, jpeg: NSData, raw: NSData?, size: Dim, done: (SavedPhoto?) -> Unit) {
+    /**
+     * Saves a photo, shaped to [size] if needed. Passes it on, or null if it failed, with what the user should know
+     * if something went wrong. Any thread.
+     */
+    fun save(number: Int, jpeg: NSData, raw: NSData?, size: Dim, done: (SavedPhoto?, String?) -> Unit) {
         dispatch_async(dispatch_get_global_queue(0, 0u)) {
             val name = "IMG_${number.toString().padStart(4, '0')}"
             val data = shape(jpeg, size) ?: jpeg
-            var id: String? = null
-            PHPhotoLibrary.sharedPhotoLibrary().performChanges({
-                val request = PHAssetCreationRequest.creationRequestForAsset()
-                request.addResourceWithType(PHAssetResourceTypePhoto, data, named("$name.JPG"))
-                if (raw != null) request.addResourceWithType(PHAssetResourceTypeAlternatePhoto, raw, named("$name.DNG"))
-                id = request.placeholderForCreatedAsset?.localIdentifier
-            }) { ok, error ->
-                if (!ok) NSLog("Aube: saving $name failed: ${error?.localizedDescription}")
-                dispatch_async(dispatch_get_main_queue()) {
-                    val saved = id
-                    if (ok && saved != null) {
-                        records = records + "$saved|$name.JPG|${data.length + (raw?.length ?: 0u)}|${if (raw != null) 1 else 0}"
-                        done(SavedPhoto("$name.JPG") { UIImage.imageWithData(data)?.let(::small) })
-                    } else done(null)
-                }
+            fun saved(id: String, withRaw: Boolean, problem: String?) {
+                records = records + "$id|$name.JPG|${data.length + (if (withRaw) raw!!.length else 0u)}|${if (withRaw) 1 else 0}"
+                done(SavedPhoto("$name.JPG") { UIImage.imageWithData(data)?.let(::small) }, problem)
+            }
+            create(name, data, raw) { id, error ->
+                if (id != null) saved(id, raw != null, null)
+                // Rather a JPEG than nothing.
+                else if (raw != null) create(name, data, null) { alone, last ->
+                    if (alone != null) saved(alone, false, Str.RAW_NOT_SAVED(code(error))) else done(null, reason(last))
+                } else done(null, reason(error))
             }
         }
     }
 
+    /** Creates one item from a JPEG and its RAW file, if any. Passes on its identifier, or the error, on the main thread. */
+    private fun create(name: String, jpeg: NSData, raw: NSData?, done: (String?, NSError?) -> Unit) {
+        // The library refuses the whole photo if the RAW comes from memory: it has to be a file.
+        val file = raw?.let { NSURL.fileURLWithPath(NSTemporaryDirectory() + "$name.DNG") }
+        if (file != null) raw.writeToURL(file, true)
+        var id: String? = null
+        PHPhotoLibrary.sharedPhotoLibrary().performChanges({
+            val request = PHAssetCreationRequest.creationRequestForAsset()
+            request.addResourceWithType(PHAssetResourceTypePhoto, jpeg, named("$name.JPG"))
+            if (file != null) request.addResourceWithType(PHAssetResourceTypeAlternatePhoto, file, named("$name.DNG").apply { shouldMoveFile = true })
+            id = request.placeholderForCreatedAsset?.localIdentifier
+        }) { ok, error ->
+            if (!ok) NSLog("Aube: saving $name failed, RAW=${raw != null}: ${error?.description?.replace("%", "")}")
+            if (file != null) NSFileManager.defaultManager.removeItemAtURL(file, null) // still there after a failure
+            dispatch_async(dispatch_get_main_queue()) { done(id.takeIf { ok }, error) }
+        }
+    }
+
     private fun named(name: String) = PHAssetResourceCreationOptions().apply { originalFilename = name }
+
+    private fun code(e: NSError?) = if (e == null) "?" else "${e.domain?.removeSuffix("ErrorDomain")} ${e.code}"
+    private fun reason(e: NSError?) = if (e?.code == PHPhotosErrorNotEnoughSpace) Str.ERROR_SAVE() else Str.ERROR_SAVE_REFUSED(code(e))
 
     /** Decoded and upright, no larger than needed for the screen. */
     private fun small(image: UIImage): Image {

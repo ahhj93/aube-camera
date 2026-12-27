@@ -7,6 +7,9 @@ import app.aube.camera.ui.imageOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSData
+import platform.Foundation.NSUserDefaults
+import platform.Foundation.dataWithContentsOfFile
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
@@ -25,7 +28,7 @@ import kotlin.math.sin
  * on the shutter speed and ISO, so that metering and the manual modes can be tried.
  */
 class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : CameraDriver {
-    private class Lens(override val id: String, override val front: Boolean, override val equivalent: Int, override val aperture: Float) : CameraCaps {
+    private class Lens(override val id: String, override val front: Boolean, override val equivalent: Int, override val aperture: Float, override val raw: Boolean) : CameraCaps {
         override val manualSensor = true
         override val nsRange = 15_000L..1_000_000_000L
         override val isoRange = 34..3264
@@ -38,7 +41,6 @@ class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : C
         override val flash = false
         override val evStep = 1.0 / 3
         override val evRange = -9..9
-        override val raw = false
         override val maxZoom = 10f
         override val aspects = Aspect.entries.toList()
         override val level = "Simulator"
@@ -46,7 +48,7 @@ class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : C
         override fun supports(style: Style) = style == Style.STANDARD
         override fun focusLabel(position: Float) = if (position < 0.01f) "∞" else "${max(1, (position * 100).toInt())}"
         override fun photoSize(q: Quality, aspect: Aspect): Dim? {
-            val w = when (q) { Quality.L -> 4032; Quality.M -> 2850; Quality.S -> 2016; Quality.RAW_L -> return null }
+            val w = when (q) { Quality.L -> 4032; Quality.M -> 2850; Quality.S -> 2016; Quality.RAW_L -> if (raw) 4032 else return null }
             return if (aspect.ratio >= 4 / 3.0) Dim(w, (w / aspect.ratio).toInt()) else Dim((w * 0.75 * aspect.ratio).toInt(), w * 3 / 4)
         }
     }
@@ -58,6 +60,9 @@ class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : C
     private var lens: CameraCaps? = null
     private var params = CamParams()
     private var ratio = 4 / 3.0
+    private var quality = Quality.L
+    /** Path of a DNG file given at launch, saved with the photos to try RAW+JPEG. */
+    private val rawSample = NSUserDefaults.standardUserDefaults.stringForKey("rawSample")
     private var pixels = IntArray(W * H)
     private var ns = 8_000_000L
     private var iso = 100
@@ -65,11 +70,12 @@ class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : C
     private var burst = false
     private val frame: Later = Later(host) { onFrame() }
 
-    override fun cameras(): List<CameraCaps> = listOf(Lens("wide", false, 26, 1.8f), Lens("ultrawide", false, 13, 2.4f), Lens("front", true, 23, 2.2f))
+    override fun cameras(): List<CameraCaps> = listOf(Lens("wide", false, 26, 1.8f, rawSample != null), Lens("ultrawide", false, 13, 2.4f, false), Lens("front", true, 23, 2.2f, false))
 
     override fun open(caps: CameraCaps, photo: Dim, quality: Quality, params: CamParams): Boolean {
         lens = caps
         ratio = photo.ratio
+        this.quality = quality
         this.params = params
         host.main { listener?.onSessionReady(); frame.start(0) }
         return true
@@ -103,7 +109,11 @@ class SimulatedCamera(private val host: Host, private val photos: IosPhotos) : C
         val photo = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
         val jpeg = photo?.let { UIImageJPEGRepresentation(it, 0.9) } ?: return
-        photos.save(nextNumber(), jpeg, null, size) { if (it != null) listener?.onSaved(it) else listener?.onCameraError(Str.ERROR_SAVE()) }
+        val raw = if (quality == Quality.RAW_L) rawSample?.let { NSData.dataWithContentsOfFile(it) } else null
+        photos.save(nextNumber(), jpeg, raw, size) { saved, problem ->
+            if (saved != null) listener?.onSaved(saved)
+            problem?.let { listener?.onCameraError(it) }
+        }
         listener?.onCaptureDone(!burst)
         if (burst) host.schedule(200) { if (burst) shoot() }
     }

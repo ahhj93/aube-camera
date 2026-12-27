@@ -3,9 +3,9 @@ name: iOS
 on:
   push:
     branches: [main, 'feat/ios*']
-    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh']
+    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh', '.github/scripts/raw-sample.py']
   pull_request:
-    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh']
+    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh', '.github/scripts/raw-sample.py']
   workflow_dispatch:
   # Used by release.yml, which only needs the app: the tests have already run on main.
   workflow_call:

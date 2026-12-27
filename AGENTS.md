@@ -67,6 +67,7 @@ can link and run the iPhone app; without one, the iOS workflow does it on a push
 - Some camera drivers freeze silently. The watchdog in `CameraController` reopens them; keep it working.
 - Placeholders (`{1}`) must match in both languages; a test checks it.
 - iPhone: a Kotlin class cannot extend an iOS class and implement a Kotlin interface at the same time.
+- iPhone: the photo library takes a RAW file only from a file URL. Passed as data, it refuses the JPEG as well.
 - iPhone: Core Foundation objects are not garbage-collected. Release them, or lend them with `lend`.
 
 ## Testing on an emulator

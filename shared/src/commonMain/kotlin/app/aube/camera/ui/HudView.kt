@@ -104,7 +104,7 @@ class HudView(val s: HudState, private val listener: Listener) : LcdView() {
     private val stripTop get() = h - 96 * u
 
     override fun render(c: Canvas) {
-        s.review?.let { drawReview(c, it); return }
+        s.review?.let { drawReview(c, it); s.message?.let { m -> drawMessage(c, m) }; return }
         if (s.shooting) { g.box(c, 0f, 0f, w, h, Color.BLACK); return }
         s.peaking?.let { g.image(c, it, image) }
         if (s.quick < 0) {

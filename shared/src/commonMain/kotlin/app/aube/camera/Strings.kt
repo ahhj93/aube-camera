@@ -132,6 +132,9 @@ enum class Str(private val en: String, private val fr: String) {
     ERROR_PREVIEW_STUCK("Err 80: live view interrupted", "Err 80 : aperçu interrompu"),
     ERROR_CAPTURE("The photo could not be taken", "La photo n'a pas pu être prise"),
     ERROR_SAVE("Could not save: storage full or read-only", "Enregistrement impossible : mémoire pleine ou protégée"),
+    ERROR_SAVE_REFUSED("The photo library refused the photo ({1})", "La photothèque a refusé la photo ({1})"),
+    RAW_NOT_SAVED("RAW not saved, JPEG only ({1})", "RAW non enregistré, JPEG seul ({1})"),
+    RAW_ZOOMED("Zoom in use: JPEG only, no RAW", "Zoom utilisé : JPEG seul, pas de RAW"),
     RECONNECTING("{1} — reconnecting…", "{1} — reconnexion…"),
     TAP_TO_RETRY("{1} — tap the screen to retry", "{1} — touchez l'écran pour réessayer"),
 

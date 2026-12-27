@@ -49,8 +49,21 @@ shoot menu 6 -mode FV -demo menu
 shoot modes 6 -mode P -demo mode
 shoot photo 9 -mode P -reviewSec 0 -info 0 -demo shoot
 shoot playback 9 -mode P -reviewSec 0 -info 0 -demo shoot,mode,mode,play,info
+python3 "$(dirname "$0")/raw-sample.py" "$out/sample.dng"
+shoot raw 10 -mode P -reviewSec 0 -info 0 -quality RAW_L -rawSample "$(cd "$out" && pwd)/sample.dng" -demo shoot,mode,mode,play,info
+rm "$out/sample.dng"
+# Each photo is recorded as "identifier|name|bytes|1 with a RAW file". The system writes the settings with some delay.
+settings="$(xcrun simctl get_app_container "$device" "$bundle" data)/Library/Preferences/$bundle.plist"
+for _ in {1..15}; do
+  photos=$(plutil -extract photos json -o - "$settings" || true)
+  [[ $photos =~ \.JPG\|[0-9]+\|1 ]] && break
+  sleep 2
+done
+echo "$photos"
+[[ $photos =~ \.JPG\|[0-9]+\|1 ]] || { echo "::error::The RAW file was not saved"; failed=1; }
 shoot french 6 -mode P -AppleLanguages "(fr)" -demo menu
 
+xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "Aube" AND eventMessage BEGINSWITH "Aube:"' || true
 xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "Aube" AND messageType >= error' 2>/dev/null | grep -vE "com.apple.locationd|AXLoading|CoreHaptics|hapticd" | tail -15 || true
 find ~/Library/Logs/DiagnosticReports -name 'Aube*' -newer "$app" -exec head -c 6000 {} \; 2>/dev/null || true
 exit $failed

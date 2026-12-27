@@ -29,7 +29,7 @@ iPhone lenses normally offer manual shutter speed, ISO and Kelvin white balance.
 - Manual focus uses a relative scale, from infinity to 100, because iOS does not report distances.
 - iOS tells when the lens has stopped moving, not whether the result is sharp. A green AF frame only means that focusing
   is over.
-- RAW is skipped when digital zoom is used: iOS does not allow both.
+- RAW is skipped when digital zoom is used: iOS does not allow both. Aube then says that only the JPEG was saved.
 - Picture Styles are not available yet.
 - The shutter sound belongs to iOS and cannot be turned off.
 
