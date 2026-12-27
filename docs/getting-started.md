@@ -18,6 +18,18 @@ Q screen and menus.
 
 Photos are saved in `DCIM/Aube` with names such as `IMG_0001.JPG`. RAW files use the matching `.DNG` name.
 
+## iPhone
+
+The iPhone app needs iOS 15 or newer. It is experimental: it shares the Android app's interface, but has only run in
+the simulator so far. It is not on the App Store, so installing it takes a Mac with Xcode 26:
+
+1. Open `ios/Aube.xcodeproj`.
+2. Under **Signing & Capabilities**, choose your Apple account and change the bundle identifier to one of your own.
+3. Connect the iPhone, select it, and press **Run**.
+4. Allow access to the camera and to the photo library.
+
+With a free Apple account, iOS stops opening the app after 7 days; run it again from Xcode to renew it.
+
 ## First shot
 
 1. Turn the mode dial to **A+** for automatic shooting.

@@ -8,3 +8,7 @@ local.properties
 site/
 *.keystore
 *.jks
+ios/Aube.xcodeproj/project.xcworkspace/
+ios/Aube.xcodeproj/xcuserdata/
+xcuserdata/
+*.ipa

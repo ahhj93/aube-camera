@@ -40,11 +40,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
-    kotlinOptions { jvmTarget = "1.8" }
     lint { checkReleaseBuilds = false }
 }
 
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8) }
+}
+
 dependencies {
-    // No runtime dependency: the Android framework only.
-    testImplementation("junit:junit:4.13.2")
+    // No third-party runtime dependency: the Android framework and the Kotlin standard library only.
+    implementation(project(":shared"))
 }

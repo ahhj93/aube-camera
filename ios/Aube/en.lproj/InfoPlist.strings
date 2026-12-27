@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Aube needs the camera to show the live view and take photos.";
+"NSPhotoLibraryUsageDescription" = "Aube saves your photos to the library and shows them in playback.";

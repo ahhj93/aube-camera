@@ -10,7 +10,7 @@ command line:
 
 ```bash
 ./gradlew :app:assembleDebug        # build
-./gradlew :app:testDebugUnitTest    # unit tests
+./gradlew :shared:jvmTest           # unit tests
 ./gradlew :app:lintDebug            # Android Lint
 ```
 
@@ -41,7 +41,7 @@ commit message must have this form:
 | `chore` | Anything else that does not touch the app's code |
 | `revert` | Reverting an earlier commit |
 
-Suggested scopes: `camera`, `exposure`, `ui`, `menu`, `playback`, `storage`, `i18n`.
+Suggested scopes: `ios`, `android`, `camera`, `exposure`, `ui`, `menu`, `playback`, `storage`, `i18n`.
 
 - Write in English, in the imperative mood, in lower case, with no final period: `add`, not `added`.
 - Keep the first line under 72 characters, and one logical change per commit.
@@ -66,10 +66,12 @@ feat(storage)!: move photos to DCIM/100AUBE
 ## Code guidelines
 
 - Everything in the repository is in English: code, comments, documentation, commits, issues.
-- Text shown in the app lives in `res/values/strings.xml` (English) **and** `res/values-fr/strings.xml` (French).
+- Text shown in the app lives in `Strings.kt`, in English **and** French.
+- Anything both apps need goes to `shared/src/commonMain`, without any Android or iOS class. Check the iPhone code with
+  `./gradlew :shared:compileKotlinIosArm64`; it works on any system.
 - The app must keep running on Android 7.0 (API 24). Guard newer APIs with `Build.VERSION.SDK_INT`.
 - No runtime dependencies: Android framework and Kotlin standard library only.
-- Pure logic (exposure, color, geometry) stays free of Android classes, with a test in `LogicTest.kt`.
+- Shared logic comes with a test: `LogicTest.kt` for calculations, `FirmwareTest.kt` for the behavior of the app.
 
 ## Releasing (maintainers)
 

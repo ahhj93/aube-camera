@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "aube-camera"
-include(":app")
+include(":app", ":shared")
