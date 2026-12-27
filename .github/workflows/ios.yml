@@ -1,19 +1,18 @@
 name: iOS
 
-# Macs are slow and scarce, so this only runs for a release (see release.yml), or by hand: Actions > iOS > Run workflow.
-# Every pull request already runs the shared tests and type-checks the iPhone code on Linux, see ci.yml.
 on:
+  push:
+    branches: [main, 'feat/ios*']
+    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh']
+  pull_request:
+    paths: ['ios/**', 'shared/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/ios.yml', '.github/scripts/ios-screenshots.sh']
+  workflow_dispatch:
+  # Used by release.yml, which only needs the app: the tests have already run on main.
   workflow_call:
     inputs:
-      simulator:
+      app_only:
         type: boolean
-        default: false
-  workflow_dispatch:
-    inputs:
-      simulator:
-        description: Also run the tests and take screenshots in the simulator (about 10 more minutes)
-        type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -24,7 +23,7 @@ concurrency:
 
 jobs:
   iphone:
-    name: iPhone app
+    name: Unsigned iPhone app
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -35,12 +34,7 @@ jobs:
           java-version: 21
           cache: gradle
 
-      # Slow to start: let it do so during the builds.
-      - name: Start the simulator
-        if: inputs.simulator
-        run: .github/scripts/ios-screenshots.sh boot
-
-      - name: Build the unsigned app
+      - name: Build
         run: |
           set -o pipefail
           # Same version as the Android app.
@@ -67,12 +61,27 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  simulator:
+    name: Tests and screenshots
+    if: ${{ !inputs.app_only }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Slow to start: let it do so during the build.
+      - name: Start the simulator
+        run: .github/scripts/ios-screenshots.sh boot
+
       - name: Shared tests on iOS
-        if: inputs.simulator
         run: ./gradlew :shared:iosSimulatorArm64Test
 
       - name: Build for the simulator
-        if: inputs.simulator
         run: |
           set -o pipefail
           xcodebuild -project ios/Aube.xcodeproj -scheme Aube -configuration Debug -sdk iphonesimulator \
@@ -80,11 +89,10 @@ jobs:
             | grep -vE '^(    |$|Command line|User defaults|note: )' | tail -80
 
       - name: Screenshots
-        if: inputs.simulator
         run: .github/scripts/ios-screenshots.sh build/ios/Build/Products/Debug-iphonesimulator/Aube.app screenshots
 
       - name: Upload the screenshots
-        if: always() && inputs.simulator
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ios-screenshots
