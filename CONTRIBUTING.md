@@ -61,6 +61,9 @@ feat(storage)!: move photos to DCIM/100AUBE
 
 - Give the pull request a title that is itself a valid Conventional Commits message.
 - Say which phone or emulator you tested on, and add a screenshot if the interface changes.
+- If people who use Aube will notice the change, describe it in one line of `CHANGELOG.md`, under `## Unreleased` at the
+  top. Write it for them: what changes on the phone, not in the code. Do not wrap the line: a
+  release would show the breaks.
 - GitHub Actions checks the title, every commit message, the unit tests, Lint and the build. All must pass.
 
 ## Code guidelines
@@ -75,9 +78,11 @@ feat(storage)!: move photos to DCIM/100AUBE
 
 ## Releasing (maintainers)
 
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, and merge to `main`.
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, rename `## Unreleased` to the new version in
+   `CHANGELOG.md`, and merge to `main`.
 2. Open Actions → Release → Run workflow. It builds and signs the APK, builds the unsigned iPhone app with the same
-   version on a Mac, then creates the tag and publishes both files. If either app fails, nothing is published.
+   version on a Mac, then creates the tag and publishes both files, with the text of that version from `CHANGELOG.md`.
+   If either app fails, nothing is published.
 
 The workflow needs a repository secret named `SIGNING_KEYSTORE`, holding the signing keystore encoded in Base64.
 Every release must be signed with the same key, or phones refuse the update. Never commit the keystore.

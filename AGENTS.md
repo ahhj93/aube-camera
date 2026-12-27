@@ -40,6 +40,8 @@ can link and run the iPhone app; without one, the iOS workflow does it on a push
 - **Android 7:** do not raise `minSdk`. Guard newer APIs with `Build.VERSION.SDK_INT`.
 - **Trademarks:** no Canon logo, name or artwork in the app. The README disclaimer stays.
 - **Secrets:** never commit a keystore or `local.properties`.
+- **Changelog:** describe every change that users notice in `CHANGELOG.md`, under `## Unreleased` or the version being
+  prepared. The release copies it, and fails without a section for its version.
 - **Releases:** the maintainer runs the Release workflow. Do not push `v*` tags, and do not change the signing key.
 
 ## Architecture
