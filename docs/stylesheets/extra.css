@@ -33,6 +33,8 @@
 }
 
 .aube-home {
+  /* Below the page buttons, which would otherwise narrow the whole first section. */
+  clear: both;
   padding-bottom: 1rem;
 }
 
