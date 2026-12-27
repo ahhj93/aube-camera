@@ -60,6 +60,10 @@ jobs:
           java-version: 21
           cache: gradle
 
+      # Slow to start: let it do so during the build.
+      - name: Start the simulator
+        run: .github/scripts/ios-screenshots.sh boot
+
       - name: Shared tests on iOS
         run: ./gradlew :shared:iosSimulatorArm64Test
 

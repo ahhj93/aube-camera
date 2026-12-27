@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 # Opens the main screens in the iPhone simulator and takes a screenshot of each.
 #
+#   ios-screenshots.sh boot                              starts the simulator without waiting for it
 #   ios-screenshots.sh <path to Aube.app> <output folder>
 set -euo pipefail
 
-app=$1
-out=$2
 bundle=app.aube.camera
-mkdir -p "$out"
 
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 phones = [d for r, l in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in l if d["name"].startswith("iPhone")]
 print(next((d["udid"] for d in phones if d["name"].endswith("Pro")), phones[-1]["udid"]))')
-xcrun simctl boot "$device"
+xcrun simctl boot "$device" 2>/dev/null || true # already started
+[ "$1" = boot ] && exit 0
+
+app=$1
+out=$2
+mkdir -p "$out"
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl install "$device" "$app"
 xcrun simctl privacy "$device" grant photos "$bundle"
@@ -40,6 +43,6 @@ shoot photo 9 -mode P -reviewSec 0 -info 0 -demo shoot
 shoot playback 9 -mode P -reviewSec 0 -info 0 -demo shoot,mode,mode,play,info
 shoot french 6 -mode P -AppleLanguages "(fr)" -demo menu
 
-xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "Aube" AND messageType >= error' 2>/dev/null | grep -vE "AXLoading|CoreHaptics|hapticd" | tail -15 || true
+xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process == "Aube" AND messageType >= error' 2>/dev/null | grep -vE "com.apple.locationd|AXLoading|CoreHaptics|hapticd" | tail -15 || true
 find ~/Library/Logs/DiagnosticReports -name 'Aube*' -newer "$app" -exec head -c 6000 {} \; 2>/dev/null || true
 exit $failed
