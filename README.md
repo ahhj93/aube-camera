@@ -6,8 +6,9 @@
 [![Release](https://img.shields.io/github/v/release/ahhj93/aube-camera)](https://github.com/ahhj93/aube-camera/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Aube** is an independent Android camera app inspired by the layout of modern EOS mirrorless cameras. It uses
-Camera2 and Kotlin, has no runtime dependencies, and is available in English and French.
+**Aube** is an independent camera app for Android and iPhone, inspired by the layout of modern EOS mirrorless
+cameras. Both apps share one Kotlin code base with no third-party runtime dependencies, and are available in English
+and French.
 
 [Read the user and developer documentation](https://ahhj93.github.io/aube-camera/).
 
@@ -50,6 +51,7 @@ Camera2 and Kotlin, has no runtime dependencies, and is available in English and
 | Requirement | Supported |
 |---|---|
 | Android | 7.0 (API 24) or newer |
+| iPhone | iOS 15 or newer (experimental, see below) |
 | Camera | Any camera device; a rear camera is required |
 | Orientation | Landscape, including a right-hand grip and controls |
 | Permissions | Camera; storage read/write on Android 7–9 |
@@ -66,6 +68,14 @@ sensor and remain unavailable on devices that do not expose those controls.
 4. Use the in-app help and menu screens to inspect device capabilities.
 
 Photos and RAW files are saved as `IMG_0001.JPG` and `IMG_0001.DNG` in `DCIM/Aube`.
+
+### iPhone
+
+The iPhone app is experimental and not on the App Store. With a Mac, open `ios/Aube.xcodeproj` in Xcode 26, choose
+your Apple account under **Signing & Capabilities**, and run it on the phone. With a free Apple account, the app must be
+installed again every 7 days. Photos go to the iPhone's photo library.
+
+Picture Styles are not available on iPhone yet, and manual focus shows a relative scale instead of distances.
 
 ## Controls
 
@@ -107,8 +117,9 @@ Build and verification commands:
 
 ```bash
 ./gradlew :app:assembleDebug :app:assembleRelease
-./gradlew :app:testDebugUnitTest
+./gradlew :shared:jvmTest
 ./gradlew :app:lintDebug
+./gradlew :shared:compileKotlinIosArm64   # type-checks the iPhone code, on any system
 ```
 
 The release build is written to `app/build/outputs/apk/release/app-release.apk`. Local release builds use the Android
@@ -118,22 +129,27 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit and pull-request workflow.
 
 ## Architecture
 
-| File | Role |
+| Module or file | Role |
 |---|---|
-| `MainActivity.kt` | Ties camera, settings and screens together |
-| `CameraController.kt` | Camera2: preview, AF, pre-flash, burst, RAW, recovery |
-| `CameraCaps.kt` | What the camera module can do |
+| `shared/` | Everything both apps have in common, in plain Kotlin |
+| `Firmware.kt` | Ties camera, settings and screens together |
+| `Platform.kt` | What each platform must provide: camera, photos, timers, permissions |
 | `Exposure.kt`, `Analyzer.kt` | Semi-automatic exposure and light metering |
 | `ColorMath.kt`, `Geometry.kt` | Kelvin, tone curves, rotations |
-| `Model.kt` | Shooting modes, 1/3-stop scales and persistent settings |
-| `Catalog.kt` | List of settings, shared by the Q screen and the menus |
-| `PhotoStore.kt` | Saving to `DCIM/Aube` and reading back |
-| `ui/` | Screens drawn on a Canvas |
+| `Model.kt`, `Catalog.kt` | Shooting modes and scales; settings shown by the Q screen and the menus |
+| `Strings.kt` | Every text, in English and French |
+| `shared/.../ui/` | Screens drawn on a small `Canvas` interface |
+| `app/` | Android app: Camera2 (`CameraController.kt`, `Camera2Caps.kt`), storage, native views |
+| `shared/src/iosMain/` | iPhone app: AVFoundation (`IosCamera.kt`), photo library, Core Graphics |
+| `ios/` | Xcode project and the few lines of Swift that start the iPhone app |
 
 ## Testing status
 
 The project has been tested on Android 7 and Android 9 emulator configurations. RAW capture, Kelvin white balance,
 flash, face detection and storage behavior on Android 10 and later have not yet been verified on physical devices.
+
+The iPhone app has only run in the iPhone simulator, with a simulated camera. Its real camera code compiles but has never
+run on a phone.
 
 Device reports are welcome. Include the phone model, Android version, and
 **Menu → Set up → page 2** capabilities.

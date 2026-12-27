@@ -17,6 +17,16 @@ one phone and unavailable on another, even when both run the same Android versio
 Unsupported settings are shown as unavailable in the Q screen and menus. A+ mode remains available even when manual
 exposure is not supported.
 
+## iPhone
+
+Every iPhone lens offers manual shutter speed, ISO and Kelvin white balance. Differences from Android:
+
+- RAW+JPEG is available on lenses that provide plain sensor data. Both files are kept as one item in the photo library.
+- Manual focus uses a relative scale, from infinity to 100, because iOS does not report distances.
+- iOS tells when the lens has stopped moving, not whether the result is sharp, so the AF frame always turns green.
+- Picture Styles are not available yet.
+- The shutter sound belongs to iOS and cannot be turned off.
+
 ## Known limitations
 
 - Some Android 7 devices report a **LEGACY** camera. These often have no manual exposure controls and may return no
@@ -29,7 +39,8 @@ exposure is not supported.
 ## Testing status
 
 The project has been tested with Android 7 and Android 9 emulator configurations. Device behavior can still differ
-from an emulator, especially for manual controls and RAW capture.
+from an emulator, especially for manual controls and RAW capture. The iPhone app has only run in the simulator, with a
+simulated camera.
 
 When reporting a problem, include the phone model, Android version, and the capabilities shown in **Menu → Set up →
 page 2**. Reports are welcome in the [GitHub issue tracker](https://github.com/ahhj93/aube-camera/issues).
