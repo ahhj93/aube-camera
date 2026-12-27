@@ -27,7 +27,7 @@ jobs:
           cache: gradle
 
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew :shared:jvmTest
 
       - name: Android Lint
         run: ./gradlew :app:lintDebug
@@ -48,5 +48,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reports
-          path: app/build/reports
+          path: |
+            app/build/reports
+            shared/build/reports
           retention-days: 14

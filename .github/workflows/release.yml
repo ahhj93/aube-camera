@@ -63,7 +63,7 @@ jobs:
           java-version: 21
 
       - name: Test and build
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+        run: ./gradlew :shared:jvmTest :app:lintDebug :app:assembleRelease
 
       - name: Check the signature
         id: apk
