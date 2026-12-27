@@ -137,7 +137,7 @@ class IosCanvas : Canvas {
             setShadowColor(UIColor.blackColor)
             setShadowBlurRadius(size * 0.3)
         }
-        val text = NSString.create(string = s)
+        val text = plain(s)
         val w = if (align == Align.LEFT) 0.0 else text.sizeWithAttributes(attributes).useContents { width }
         val offset = when (align) { Align.LEFT -> 0.0; Align.CENTER -> -w / 2; Align.RIGHT -> -w }
         save()
@@ -148,12 +148,14 @@ class IosCanvas : Canvas {
     }
 
     override fun textWidth(s: String, size: Float, face: Face): Float =
-        NSString.create(string = s).sizeWithAttributes(mapOf<Any?, Any?>(NSFontAttributeName to font(size, face))).useContents { width.toFloat() }
+        plain(s).sizeWithAttributes(mapOf<Any?, Any?>(NSFontAttributeName to font(size, face))).useContents { width.toFloat() }
 
     override fun image(image: Image, l: Float, t: Float, r: Float, b: Float) = (image as IosImage).image.drawInRect(box(l, t, r, b))
 
     // ------------------------------------------------------------------ helpers
 
+    /** Keeps the return arrow a plain character: iOS would draw a blue emoji. */
+    private fun plain(s: String) = NSString.create(string = s.replace("\u21A9", "\u21A9\uFE0E"))
     private fun radians(degrees: Float) = degrees * PI / 180
     private fun box(l: Float, t: Float, r: Float, b: Float): CValue<CGRect> = CGRectMake(l.toDouble(), t.toDouble(), (r - l).toDouble(), (b - t).toDouble())
     private fun fill(color: Int) = CGContextSetRGBFillColor(c, part(color, 16), part(color, 8), part(color, 0), part(color, 24))

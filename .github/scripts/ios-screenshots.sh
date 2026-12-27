@@ -19,7 +19,7 @@ out=$2
 mkdir -p "$out"
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl install "$device" "$app"
-xcrun simctl privacy "$device" grant photos "$bundle"
+for service in photos photos-add; do xcrun simctl privacy "$device" grant "$service" "$bundle"; done
 
 # shoot <name> <seconds to wait> <launch arguments...>: settings can be passed as "-name value".
 shoot() {
@@ -33,7 +33,7 @@ shoot() {
 }
 
 failed=0
-shoot m 8 -mode M -speedNs 8000000 -mIso 100 -info 1
+shoot m 8 -mode M -speedNs 8000000 -mIso 100 -info 1 -demo none
 shoot tv-ruler 7 -mode TV -speedNs 2000000 -demo speed
 shoot manual-focus 7 -mode P -afOp MF -demo focus
 shoot quick 6 -mode P -info 0 -demo set

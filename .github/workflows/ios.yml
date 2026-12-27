@@ -71,7 +71,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/Aube.xcodeproj -scheme Aube -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios ARCHS=arm64 CODE_SIGN_IDENTITY=- build \
             | grep -vE '^(    |$|Command line|User defaults|note: )' | tail -80
 
       - name: Screenshots

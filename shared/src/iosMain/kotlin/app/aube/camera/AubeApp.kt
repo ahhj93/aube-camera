@@ -82,7 +82,7 @@ class AubeApp : Host {
 
         UIDevice.currentDevice.batteryMonitoringEnabled = true
         startMotion()
-        demo()
+        startDemo()
     }
 
     /** The app is in front of the user. */
@@ -130,7 +130,7 @@ class AubeApp : Host {
 
     private fun cameraAllowed() = simulated || AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) == AVAuthorizationStatusAuthorized
 
-    override fun granted() = cameraAllowed() && photosAllowed()
+    override fun granted() = cameraAllowed() && (photosAllowed() || demo != null)
 
     override fun askPermission() {
         // Already refused: only the settings can undo it.
@@ -234,10 +234,10 @@ class AubeApp : Host {
     // ------------------------------------------------------------------ simulator
 
     /** In the simulator, "-demo menu" and the like open a screen at startup, for automatic screenshots. */
-    private fun demo() {
-        if (!simulated) return
-        val steps = NSUserDefaults.standardUserDefaults.stringForKey("demo")?.split(',') ?: return
-        steps.forEachIndexed { i, step -> schedule(2500L + 700 * i) { demoStep(step) } }
+    private val demo = if (simulated) NSUserDefaults.standardUserDefaults.stringForKey("demo") else null
+
+    private fun startDemo() {
+        demo?.split(',')?.forEachIndexed { i, step -> schedule(2500L + 700 * i) { demoStep(step) } }
     }
 
     private fun demoStep(step: String) {
