@@ -128,4 +128,28 @@ class LogicTest {
         val e = Analyzer().run(px, 64, 64, 0, Metering.EVALUATIVE, 0.5f, 0.5f, true).peaking!!
         assertTrue(e[10 * 64 + 32] != 0); assertEquals(0, e[10 * 64 + 10])
     }
+
+    @Test fun textsMatchInBothLanguages() {
+        val slot = Regex("\\{\\d}")
+        for (t in Str.entries) {
+            val (en, fr) = t.versions
+            assertEquals(slot.findAll(en).map { it.value }.toSet(), slot.findAll(fr).map { it.value }.toSet(), "$t")
+            assertTrue(en.isNotBlank() && fr.isNotBlank(), "$t")
+        }
+    }
+
+    @Test fun decimals() {
+        assertEquals("12.2", decimal(12.19)); assertEquals("0.3", decimal(0.31)); assertEquals("44", decimal(43.6, 0)); assertEquals("-1.05", decimal(-1.049, 2))
+        assertEquals("F1.8", apertureLabel(1.8f)); assertEquals("F2", apertureLabel(2f)); assertEquals("F--", apertureLabel(0f))
+    }
+
+    @Test fun bodyFitsEveryPhone() {
+        // 16:9, 20:9 with a notch, and a 4:3 tablet.
+        for ((w, h, cut) in listOf(Triple(640f, 360f, 0f), Triple(852f, 393f, 59f), Triple(1024f, 768f, 0f))) for (a in Aspect.entries) {
+            val b = BodyLayout(w, h, cut, cut, a.ratio.toFloat())
+            assertTrue(b.lcd.left >= cut - 0.01f && b.lcd.right <= b.grip.left + 0.01f && b.grip.right == w)
+            assertTrue(b.image.left >= b.lcd.left - 0.01f && b.image.right <= b.lcd.right + 0.01f && b.image.top >= b.lcd.top - 0.01f && b.image.bottom <= b.lcd.bottom + 0.01f)
+            assertEquals(a.ratio.toFloat(), b.image.width() / b.image.height(), 0.01f)
+        }
+    }
 }
