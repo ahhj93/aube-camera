@@ -90,7 +90,8 @@ class AubeApp : Host {
         UIApplication.sharedApplication.idleTimerDisabled = true
         firmware.resume()
         updateBattery()
-        if (!granted()) askPermission()
+        // Never open the settings on our own: coming back from them would open them again, forever.
+        if (!granted() && !ask()) firmware.onPermission()
     }
 
     /** The app is leaving the screen. */
@@ -132,18 +133,23 @@ class AubeApp : Host {
     override fun granted() = cameraAllowed() && photosAllowed()
 
     override fun askPermission() {
+        // Already refused: only the settings can undo it.
+        if (!ask()) NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any?>(), null) }
+    }
+
+    private var asking = false
+
+    /** Shows the system's questions that have no answer yet. Returns false if there are none. */
+    private fun ask(): Boolean {
         val cameraNew = !simulated && AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) == AVAuthorizationStatusNotDetermined
         val photosNew = PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite) == PHAuthorizationStatusNotDetermined
-        if (!cameraNew && !photosNew) {
-            // Already refused: only the settings can undo it.
-            NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any?>(), null) }
-            return
-        }
-        val askPhotos = {
-            if (photosNew) PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelReadWrite) { main { firmware.onPermission() } }
-            else main { firmware.onPermission() }
-        }
+        if (!cameraNew && !photosNew) return false
+        if (asking) return true // the question makes the app inactive, then active again
+        asking = true
+        val answered = { main { asking = false; firmware.onPermission() } }
+        val askPhotos = { if (photosNew) PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelReadWrite) { answered() } else answered() }
         if (cameraNew) AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { askPhotos() } else askPhotos()
+        return true
     }
 
     // ------------------------------------------------------------------ services

@@ -44,12 +44,9 @@ class IosCaps(val device: AVCaptureDevice, private val format: AVCaptureDeviceFo
     override fun supports(style: Style) = style == Style.STANDARD
 
     /** Largest photo the sensor can take. */
-    val full: Dim = sizes().maxByOrNull { it.area } ?: Dim(4032, 3024)
-
-    /** Photo sizes offered by the format, before any crop. */
-    fun sizes(): List<Dim> =
-        if (iosAtLeast16) format.supportedMaxPhotoDimensions.map { (it as NSValue).CMVideoDimensionsValue.useContents { Dim(width, height) } }
-        else listOf(format.highResolutionStillImageDimensions.useContents { Dim(width, height) })
+    private val full: Dim = sizes(format).maxByOrNull { it.area } ?: Dim(4032, 3024)
+    /** Plain sensor data only exists in the smallest one. */
+    private val fullRaw: Dim = sizes(format).minByOrNull { it.area } ?: full
 
     override fun photoSize(q: Quality, aspect: Aspect): Dim? {
         val side = when (q) {
@@ -58,7 +55,8 @@ class IosCaps(val device: AVCaptureDevice, private val format: AVCaptureDeviceFo
             Quality.M -> sqrt(0.5)
             Quality.S -> 0.5
         }
-        val w = full.width * side; val h = full.height * side
+        val base = if (q == Quality.RAW_L) fullRaw else full
+        val w = base.width * side; val h = base.height * side
         fun even(v: Double) = v.toInt() / 2 * 2
         return if (aspect.ratio >= w / h) Dim(even(w), even(w / aspect.ratio)) else Dim(even(h * aspect.ratio), even(h))
     }
@@ -68,6 +66,11 @@ class IosCaps(val device: AVCaptureDevice, private val format: AVCaptureDeviceFo
 
     companion object {
         val iosAtLeast16 = app.aube.camera.ui.iosAtLeast(16)
+
+        /** Photo sizes offered by a format, before any crop. */
+        fun sizes(f: AVCaptureDeviceFormat): List<Dim> =
+            if (iosAtLeast16) f.supportedMaxPhotoDimensions.map { (it as NSValue).CMVideoDimensionsValue.useContents { Dim(width, height) } }
+            else listOf(f.highResolutionStillImageDimensions.useContents { Dim(width, height) })
 
         fun all(): List<IosCaps> {
             val types = listOf(AVCaptureDeviceTypeBuiltInWideAngleCamera, AVCaptureDeviceTypeBuiltInUltraWideCamera, AVCaptureDeviceTypeBuiltInTelephotoCamera)

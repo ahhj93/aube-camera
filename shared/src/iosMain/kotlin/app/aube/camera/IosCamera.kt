@@ -80,6 +80,8 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
     private var shootWhenFocused = false
     private var burst = false
     private var inFlight = 0
+    /** The lens has the settings of a photo being taken: leave it alone. */
+    private var holding = false
     private var saving = 0
     private val captures = HashSet<Capture>()
 
@@ -110,7 +112,7 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
             this.quality = quality
             target = photo
             applied = null
-            focusing = false; scanning = false; shootWhenFocused = false; burst = false; inFlight = 0
+            focusing = false; scanning = false; shootWhenFocused = false; burst = false; inFlight = 0; holding = false
             generation = mine
             if (!configure(caps)) { main { if (mine == opened) listener?.onCameraLost(Str.ERROR_OPEN()) }; return@run }
             if (!session.running) session.startRunning()
@@ -142,12 +144,15 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
             videoOutput.videoSettings = mapOf<Any?, Any?>(CFBridgingRelease(CFRetain(kCVPixelBufferPixelFormatTypeKey)) to kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
             videoOutput.setSampleBufferDelegate(sampler, frames)
             faceOutput.setMetadataObjectsDelegate(faceWatcher, dispatch_get_main_queue())
-            if (AVMetadataObjectTypeFace in faceOutput.availableMetadataObjectTypes) faceOutput.metadataObjectTypes = listOf(AVMetadataObjectTypeFace)
-            if (IosCaps.iosAtLeast16) photoOutput.maxPhotoDimensions = dimensions(c.full) else photoOutput.highResolutionCaptureEnabled = true
-            photoOutput.maxPhotoQualityPrioritization = AVCapturePhotoQualityPrioritizationBalanced
         }
         session.commitConfiguration()
-        return ok
+        if (!ok) return false
+        // These depend on the format of the lens, which is only settled now. A wrong value would crash the app.
+        if (AVMetadataObjectTypeFace in faceOutput.availableMetadataObjectTypes) faceOutput.metadataObjectTypes = listOf(AVMetadataObjectTypeFace)
+        photoOutput.maxPhotoQualityPrioritization = AVCapturePhotoQualityPrioritizationBalanced
+        if (IosCaps.iosAtLeast16) IosCaps.sizes(c.device.activeFormat).maxByOrNull { it.area }?.let { photoOutput.maxPhotoDimensions = dimensions(it) }
+        else photoOutput.highResolutionCaptureEnabled = true
+        return true
     }
 
     private fun dimensions(d: Dim): CValue<CMVideoDimensions> = cValue { width = d.width; height = d.height }
@@ -177,10 +182,12 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
         run { point = onSensor; params = p; apply() }
     }
 
-    private inline fun configure(device: AVCaptureDevice, block: () -> Unit) {
-        if (!device.lockForConfiguration(null)) return
+    /** Returns false if another app holds the lens. */
+    private inline fun configure(device: AVCaptureDevice, block: () -> Unit): Boolean {
+        if (!device.lockForConfiguration(null)) return false
         block()
         device.unlockForConfiguration()
+        return true
     }
 
     /** Sends to the lens what changed since the last time. */
@@ -189,7 +196,7 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
         val d = c.device
         val p = params
         val old = applied
-        if (p == old) return
+        if (p == old || holding) return
         applied = p
         configure(d) {
             val zoom = (if (p.loupe) p.zoom * LOUPE else p.zoom).toDouble().coerceIn(1.0, d.activeFormat.videoMaxZoomFactor)
@@ -316,6 +323,8 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
 
     override fun buffer(quality: Quality) = if (quality == Quality.RAW_L) 3 else BUFFER
 
+    private var shotCount = 0
+
     private fun free() = max(0, buffer(quality) - inFlight - saving)
     private fun sendBuffer() { val n = free(); main { listener?.onBuffer(n) } }
 
@@ -326,33 +335,44 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
         inFlight++
         sendBuffer()
         // The live view simulates long exposures and may be magnified: set the real values just for the photo.
-        val manual = !p.autoExposure && c.manualSensor
-        if (manual && (p.ns != p.previewNs || p.iso != p.previewIso)) configure(c.device) { expose(c.device, p.ns, p.iso) { run { shoot(c, p) } } }
-        else if (p.loupe) {
-            configure(c.device) { c.device.videoZoomFactor = p.zoom.toDouble() }
-            later(200) { shoot(c, p) }
-        } else shoot(c, p)
+        holding = true
+        val mine = generation
+        val shots = ++shotCount
+        later(12_000 + 2 * p.ns / 1_000_000) {
+            if (mine == generation && inFlight > 0 && shots == shotCount) main { listener?.onCameraLost(Str.ERROR_PHOTO_STUCK()) }
+        }
+        if (p.loupe) configure(c.device) { c.device.videoZoomFactor = p.zoom.toDouble() }
+        val manual = !p.autoExposure && c.manualSensor && (p.ns != p.previewNs || p.iso != p.previewIso)
+        if (manual && configure(c.device) { expose(c.device, p.ns, p.iso) { run { if (mine == generation) shoot(c, p) } } }) return
+        if (p.loupe) later(200) { if (mine == generation) shoot(c, p) } else shoot(c, p)
     }
 
     private fun shoot(c: IosCaps, p: CamParams) {
-        val raw = if (quality == Quality.RAW_L) IosCaps.bayer(photoOutput) else null
+        val connection = photoOutput.connectionWithMediaType(AVMediaTypeVideo)
+        if (connection == null || !connection.active || !session.running) {
+            // A phone call or another app took the camera: asking for a photo now would crash the app.
+            burst = false
+            main { listener?.onCameraError(Str.ERROR_CAPTURE()) }
+            finished()
+            return
+        }
+        // iOS refuses to combine RAW and digital zoom: the photo is then a plain JPEG.
+        val raw = if (quality == Quality.RAW_L && c.device.videoZoomFactor == 1.0) IosCaps.bayer(photoOutput) else null
         val jpeg = mapOf<Any?, Any?>(AVVideoCodecKey to AVVideoCodecTypeJPEG)
         val settings = if (raw != null) AVCapturePhotoSettings.photoSettingsWithRawPixelFormatType(raw, jpeg) else AVCapturePhotoSettings.photoSettingsWithFormat(jpeg)
         if (IosCaps.iosAtLeast16) {
             // The smallest size that still covers the one asked for.
-            val size = c.sizes().sortedBy { it.area }.firstOrNull { it.width >= target.width && it.height >= target.height } ?: c.full
-            settings.maxPhotoDimensions = dimensions(size)
+            val sizes = IosCaps.sizes(c.device.activeFormat).sortedBy { it.area }
+            (sizes.firstOrNull { it.width >= target.width && it.height >= target.height } ?: sizes.lastOrNull())?.let { settings.maxPhotoDimensions = dimensions(it) }
         } else settings.highResolutionPhotoEnabled = true
-        if (raw == null) settings.photoQualityPrioritization = if (burst) AVCapturePhotoQualityPrioritizationSpeed else AVCapturePhotoQualityPrioritizationBalanced
+        settings.photoQualityPrioritization = if (burst || raw != null) AVCapturePhotoQualityPrioritizationSpeed else AVCapturePhotoQualityPrioritizationBalanced
         val flash = when (p.flash) {
             Flash.OFF -> AVCaptureFlashModeOff
             Flash.AUTO -> AVCaptureFlashModeAuto
             Flash.ON -> AVCaptureFlashModeOn
         }
         if (photoOutput.supportedFlashModes.any { (it as NSNumber).longValue == flash }) settings.flashMode = flash
-        photoOutput.connectionWithMediaType(AVMediaTypeVideo)?.let {
-            if (it.supportsVideoOrientation) it.videoOrientation = held
-        }
+        if (connection.supportsVideoOrientation) connection.videoOrientation = held
         val shot = Capture(nextNumber(), target)
         captures += shot
         photoOutput.capturePhotoWithSettings(settings, shot)
@@ -373,7 +393,6 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
 
         override fun captureOutput(output: AVCapturePhotoOutput, didFinishCaptureForResolvedSettings: AVCaptureResolvedPhotoSettings, error: NSError?) = run {
             captures -= this
-            inFlight = max(0, inFlight - 1)
             val data = jpeg
             if (data == null) {
                 burst = false
@@ -385,11 +404,20 @@ class IosCamera(private val photos: IosPhotos, private val interfaceOrientation:
                     run { saving--; sendBuffer(); if (burst && inFlight == 0) afterCapture() }
                 }
             }
-            sendBuffer()
+            finished()
+        }
+    }
+
+    /** A photo has left the sensor, or could not be taken. */
+    private fun finished() {
+        inFlight = max(0, inFlight - 1)
+        sendBuffer()
+        if (inFlight == 0) {
+            holding = false
             applied = null // back to the values of the live view
             apply()
-            afterCapture()
         }
+        afterCapture()
     }
 
     private fun afterCapture() {

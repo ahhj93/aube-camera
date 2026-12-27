@@ -24,6 +24,7 @@ Every iPhone lens offers manual shutter speed, ISO and Kelvin white balance. Dif
 - RAW+JPEG is available on lenses that provide plain sensor data. Both files are kept as one item in the photo library.
 - Manual focus uses a relative scale, from infinity to 100, because iOS does not report distances.
 - iOS tells when the lens has stopped moving, not whether the result is sharp, so the AF frame always turns green.
+- RAW is skipped when digital zoom is used: iOS does not allow both.
 - Picture Styles are not available yet.
 - The shutter sound belongs to iOS and cannot be turned off.
 
