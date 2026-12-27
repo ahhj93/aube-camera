@@ -47,8 +47,9 @@ The code in `shared/src/iosMain` can be written and type-checked on any system:
 ./gradlew :shared:compileKotlinIosArm64
 ```
 
-Building the app takes a Mac with Xcode 26 and a JDK: open `ios/Aube.xcodeproj`. The iOS workflow on GitHub also builds
-an unsigned app and takes screenshots in the simulator, where a simulated coast replaces the camera.
+Building the app takes a Mac with Xcode 26 and a JDK: open `ios/Aube.xcodeproj`. The iOS workflow on GitHub can
+also build an unsigned app. It only runs by hand, to save macOS runners: open **Actions → iOS → Run workflow**. Tick the
+box to also run the tests and take screenshots in the simulator, where a simulated coast replaces the camera.
 
 ## Build this documentation
 

@@ -29,6 +29,16 @@ jobs:
       - name: Unit tests
         run: ./gradlew :shared:jvmTest
 
+      - name: Restore the Kotlin/Native compiler
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
+
+      # Replaces a Mac for everyday checks: it finds compile errors, but does not link or run the app.
+      - name: Type-check the iPhone code
+        run: ./gradlew :shared:compileKotlinIosArm64
+
       - name: Android Lint
         run: ./gradlew :app:lintDebug
 
