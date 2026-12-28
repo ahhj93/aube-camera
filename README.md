@@ -184,4 +184,5 @@ to print the current totals locally.
 
 ## License
 
-Created by [@ahhj93](https://github.com/ahhj93) and released under the [MIT license](LICENSE).
+Created by [@ahhj93](https://github.com/ahhj93). The code is released under the [MIT license](LICENSE), and the
+documentation in `docs/` (text and images) under [CC BY 4.0](docs/LICENSE).

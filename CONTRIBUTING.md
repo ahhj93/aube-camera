@@ -87,4 +87,5 @@ feat(storage)!: move photos to DCIM/100AUBE
 The workflow needs a repository secret named `SIGNING_KEYSTORE`, holding the signing keystore encoded in Base64.
 Every release must be signed with the same key, or phones refuse the update. Never commit the keystore.
 
-By contributing, you agree that your work is released under the [MIT license](LICENSE).
+By contributing, you agree that your code is released under the [MIT license](LICENSE), and your text and images in
+`docs/` under [CC BY 4.0](docs/LICENSE).
