@@ -12,10 +12,7 @@ and French.
 
 [Read the user and developer documentation](https://ahhj93.github.io/aube-camera/).
 
-[![Presentation video: a coast from blue hour to sunrise, seen through Aube's shooting modes, shutter speed ruler, manual focus with peaking and playback](docs/assets/aube-video.webp)](https://ahhj93.github.io/aube-camera/assets/aube-video.mp4)
-
-*Click the preview to watch the 32-second video with sound. The screens are redrawn from the app's own code; the coast
-is an illustration.*
+https://github.com/user-attachments/assets/995d5cca-b848-4c76-8a8e-2b0a3c2c1708
 
 ![Preview: M mode, shutter speed ruler in Tv mode, manual focus with peaking, menu](docs/preview.png)
 
